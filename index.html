@@ -1421,17 +1421,13 @@
           this.makeupGainNode = null;
           this.safetyLimiter = null;
 
-          this.stereoLowLpL = null;
-          this.stereoLowLpR = null;
-          this.stereoHighHpL = null;
-          this.stereoHighHpR = null;
+          // Pure Phase Mid/Side Stereo Matrix (Zero parallel crossover phase shift)
           this.stereoSplitter = null;
           this.stereoMerger = null;
-          this.monoSumGain = null;
-          this.highMidGainL = null;
-          this.highMidGainR = null;
-          this.highSideGainL = null;
-          this.highSideGainR = null;
+          this.midGainL = null;
+          this.midGainR = null;
+          this.sideGainL = null;
+          this.sideGainR = null;
 
           this.dryTrimGain = null;
           this.dryGain = null;
@@ -1569,13 +1565,13 @@
 
             this.deEsserFilter = ctx.createBiquadFilter();
             this.deEsserFilter.type = "peaking";
-            this.deEsserFilter.frequency.value = 6500;
-            this.deEsserFilter.Q.value = 3.0;
-            this.deEsserFilter.gain.value = -1.2;
+            this.deEsserFilter.frequency.value = 7200;
+            this.deEsserFilter.Q.value = 3.5;
+            this.deEsserFilter.gain.value = 0.0;
 
             this.highShelfFilter = ctx.createBiquadFilter();
             this.highShelfFilter.type = "highshelf";
-            this.highShelfFilter.frequency.value = 12000;
+            this.highShelfFilter.frequency.value = 11500;
 
             this.silkyAirFilter = ctx.createBiquadFilter();
             this.silkyAirFilter.type = "highshelf";
@@ -1586,36 +1582,14 @@
             this.aiUltraLowpass.frequency.value = 22000;
             this.aiUltraLowpass.Q.value = 0.707;
 
+            // Pure-Phase Mid/Side Matrix (No parallel crossover filters = zero 250Hz phase hollowing)
             this.stereoSplitter = ctx.createChannelSplitter(2);
             this.stereoMerger = ctx.createChannelMerger(2);
 
-            this.stereoLowLpL = ctx.createBiquadFilter();
-            this.stereoLowLpL.type = "lowpass";
-            this.stereoLowLpL.frequency.value = 250;
-            this.stereoLowLpL.Q.value = 0.707;
-
-            this.stereoLowLpR = ctx.createBiquadFilter();
-            this.stereoLowLpR.type = "lowpass";
-            this.stereoLowLpR.frequency.value = 250;
-            this.stereoLowLpR.Q.value = 0.707;
-
-            this.monoSumGain = ctx.createGain();
-            this.monoSumGain.gain.value = 0.5;
-
-            this.stereoHighHpL = ctx.createBiquadFilter();
-            this.stereoHighHpL.type = "highpass";
-            this.stereoHighHpL.frequency.value = 250;
-            this.stereoHighHpL.Q.value = 0.707;
-
-            this.stereoHighHpR = ctx.createBiquadFilter();
-            this.stereoHighHpR.type = "highpass";
-            this.stereoHighHpR.frequency.value = 250;
-            this.stereoHighHpR.Q.value = 0.707;
-
-            this.highMidGainL = ctx.createGain();
-            this.highMidGainR = ctx.createGain();
-            this.highSideGainL = ctx.createGain();
-            this.highSideGainR = ctx.createGain();
+            this.midGainL = ctx.createGain();
+            this.midGainR = ctx.createGain();
+            this.sideGainL = ctx.createGain();
+            this.sideGainR = ctx.createGain();
 
             this.glueCompressor = ctx.createDynamicsCompressor();
             this.glueCompressor.attack.value = 0.035;
@@ -1626,10 +1600,10 @@
             this.makeupGainNode.gain.value = 1.0;
 
             this.safetyLimiter = ctx.createDynamicsCompressor();
-            this.safetyLimiter.attack.value = 0.001;
-            this.safetyLimiter.release.value = 0.05;
-            this.safetyLimiter.knee.value = 0;
-            this.safetyLimiter.ratio.value = 20;
+            this.safetyLimiter.attack.value = 0.002;
+            this.safetyLimiter.release.value = 0.06;
+            this.safetyLimiter.knee.value = 2;
+            this.safetyLimiter.ratio.value = 12;
 
             this.subCut1.connect(this.subCut2);
             this.subCut2.connect(this.bassBodyFilter);
@@ -1643,24 +1617,15 @@
             this.silkyAirFilter.connect(this.aiUltraLowpass);
 
             this.aiUltraLowpass.connect(this.stereoSplitter);
-            this.stereoSplitter.connect(this.stereoLowLpL, 0);
-            this.stereoSplitter.connect(this.stereoLowLpR, 1);
-            this.stereoLowLpL.connect(this.monoSumGain);
-            this.stereoLowLpR.connect(this.monoSumGain);
-            this.monoSumGain.connect(this.stereoMerger, 0, 0);
-            this.monoSumGain.connect(this.stereoMerger, 0, 1);
+            this.stereoSplitter.connect(this.midGainL, 0);
+            this.stereoSplitter.connect(this.sideGainL, 1);
+            this.stereoSplitter.connect(this.midGainR, 1);
+            this.stereoSplitter.connect(this.sideGainR, 0);
 
-            this.stereoSplitter.connect(this.stereoHighHpL, 0);
-            this.stereoSplitter.connect(this.stereoHighHpR, 1);
-            this.stereoHighHpL.connect(this.highMidGainL);
-            this.stereoHighHpR.connect(this.highSideGainL);
-            this.stereoHighHpR.connect(this.highMidGainR);
-            this.stereoHighHpL.connect(this.highSideGainR);
-
-            this.highMidGainL.connect(this.stereoMerger, 0, 0);
-            this.highSideGainL.connect(this.stereoMerger, 0, 0);
-            this.highMidGainR.connect(this.stereoMerger, 0, 1);
-            this.highSideGainR.connect(this.stereoMerger, 0, 1);
+            this.midGainL.connect(this.stereoMerger, 0, 0);
+            this.sideGainL.connect(this.stereoMerger, 0, 0);
+            this.midGainR.connect(this.stereoMerger, 0, 1);
+            this.sideGainR.connect(this.stereoMerger, 0, 1);
 
             this.stereoMerger.connect(this.glueCompressor);
             this.glueCompressor.connect(this.makeupGainNode);
@@ -1733,16 +1698,17 @@
 
           const silkyPct = (params.silkyAirPercent ?? 55) / 100;
           const highShelfDb =
-            params.highGainDb !== 0 ? params.highGainDb : highEnergyPct <= 28 || !hasFatigue ? 0.8 : 0.4;
+            params.highGainDb !== 0 ? params.highGainDb : highEnergyPct <= 28 || !hasFatigue ? 0.9 : 0.4;
           const airDrive = Math.max(
             0,
             Math.min(1.0, silkyPct * 0.75 + Math.max(0, highShelfDb) * 0.25)
           );
-          const deEsserGain = airDrive > 0.05 ? -(1.0 + airDrive * 1.0) : 0.0;
+          // Ultra-gentle sibilance tame (-0.45 dB max at 7.2 kHz) so female vocals never lose air
+          const deEsserGain = airDrive > 0.35 ? -((airDrive - 0.35) * 0.7) : 0.0;
           this.deEsserFilter.gain.setTargetAtTime(deEsserGain, now, 0.015);
 
           this.highShelfFilter.gain.setTargetAtTime(highShelfDb, now, 0.015);
-          const silkyGain = analysis?.dspAdaptations?.silkyAirBypass ? 0.0 : silkyPct * 1.5;
+          const silkyGain = analysis?.dspAdaptations?.silkyAirBypass ? 0.0 : silkyPct * 1.4;
           this.silkyAirFilter.gain.setTargetAtTime(silkyGain, now, 0.015);
 
           const phaseCorr = analysis?.stereoCorrelation ?? 1.0;
@@ -1750,10 +1716,10 @@
           const safeWidth = phaseCorr < 0.35 ? Math.min(1.05, rawWidth) : rawWidth;
           const sameCoef = 0.5 * (1 + safeWidth);
           const crossCoef = 0.5 * (1 - safeWidth);
-          this.highMidGainL.gain.setTargetAtTime(sameCoef, now, 0.015);
-          this.highMidGainR.gain.setTargetAtTime(sameCoef, now, 0.015);
-          this.highSideGainL.gain.setTargetAtTime(crossCoef, now, 0.015);
-          this.highSideGainR.gain.setTargetAtTime(crossCoef, now, 0.015);
+          this.midGainL.gain.setTargetAtTime(sameCoef, now, 0.015);
+          this.midGainR.gain.setTargetAtTime(sameCoef, now, 0.015);
+          this.sideGainL.gain.setTargetAtTime(crossCoef, now, 0.015);
+          this.sideGainR.gain.setTargetAtTime(crossCoef, now, 0.015);
 
           const compActive = !isDynamic && !isPre && !params.isMicroPolish && (params.compEnabled ?? true);
           this.glueCompressor.threshold.setTargetAtTime(compActive ? -11 : 0, now, 0.015);
@@ -2241,30 +2207,30 @@
 
           const silkyPct = (params.silkyAirPercent ?? 55) / 100;
           const highShelfDb =
-            params.highGainDb !== 0 ? params.highGainDb : highEnergyPct <= 28 || !hasFatigue ? 0.8 : 0.4;
+            params.highGainDb !== 0 ? params.highGainDb : highEnergyPct <= 28 || !hasFatigue ? 0.9 : 0.4;
           const airDrive = Math.max(
             0,
             Math.min(1.0, silkyPct * 0.75 + Math.max(0, highShelfDb) * 0.25)
           );
           const deEsser = offlineCtx.createBiquadFilter();
           deEsser.type = "peaking";
-          deEsser.frequency.value = 6500;
-          deEsser.Q.value = 3.0;
-          deEsser.gain.value = airDrive > 0.05 ? -(1.0 + airDrive * 1.0) : 0.0;
+          deEsser.frequency.value = 7200;
+          deEsser.Q.value = 3.5;
+          deEsser.gain.value = airDrive > 0.35 ? -((airDrive - 0.35) * 0.7) : 0.0;
 
           const highShelf = offlineCtx.createBiquadFilter();
           highShelf.type = "highshelf";
-          highShelf.frequency.value = 12000;
+          highShelf.frequency.value = 11500;
           highShelf.gain.value = highShelfDb;
 
           const silkyShelf = offlineCtx.createBiquadFilter();
           silkyShelf.type = "highshelf";
           silkyShelf.frequency.value = 14000;
-          silkyShelf.gain.value = analysis?.dspAdaptations?.silkyAirBypass ? 0.0 : silkyPct * 1.5;
+          silkyShelf.gain.value = analysis?.dspAdaptations?.silkyAirBypass ? 0.0 : silkyPct * 1.4;
 
           const aiUltraLowpass = offlineCtx.createBiquadFilter();
           aiUltraLowpass.type = "lowpass";
-          aiUltraLowpass.frequency.value = aiActive ? 16000 : 22000;
+          aiUltraLowpass.frequency.value = aiActive ? 17500 : 22000;
           aiUltraLowpass.Q.value = 0.707;
 
           source.connect(subCut1);
@@ -2283,6 +2249,7 @@
           source.start(0);
           const renderedBuffer = await offlineCtx.startRendering();
 
+          // Pure-Phase Mid/Side Stereo Matrix (Zero parallel crossover phase shift)
           if (numChannels >= 2) {
             const left = renderedBuffer.getChannelData(0);
             const right = renderedBuffer.getChannelData(1);
@@ -2290,33 +2257,13 @@
             const rawWidth = params.stereoWidth ?? 1.08;
             const width = phaseCorr < 0.35 ? Math.min(1.05, rawWidth) : rawWidth;
 
-            const fc = 250;
-            const w0 = (2 * Math.PI * fc) / sampleRate;
-            const cosw0 = Math.cos(w0);
-            const alpha = Math.sin(w0) / (2 * 0.707);
-            const a0 = 1 + alpha;
-            const a1 = (-2 * cosw0) / a0;
-            const a2 = (1 - alpha) / a0;
-
-            const lpB0 = ((1 - cosw0) / 2) / a0;
-            const lpB1 = (1 - cosw0) / a0;
-            const lpB2 = ((1 - cosw0) / 2) / a0;
-
-            const hpB0 = ((1 + cosw0) / 2) / a0;
-            const hpB1 = -(1 + cosw0) / a0;
-            const hpB2 = ((1 + cosw0) / 2) / a0;
-
-            const lowL = applyBiquadFilter(left, lpB0, lpB1, lpB2, a1, a2);
-            const lowR = applyBiquadFilter(right, lpB0, lpB1, lpB2, a1, a2);
-            const highL = applyBiquadFilter(left, hpB0, hpB1, hpB2, a1, a2);
-            const highR = applyBiquadFilter(right, hpB0, hpB1, hpB2, a1, a2);
-
             for (let i = 0; i < length; i++) {
-              const monoLow = 0.5 * (lowL[i] + lowR[i]);
-              const highMid = 0.5 * (highL[i] + highR[i]);
-              const highSide = 0.5 * (highL[i] - highR[i]) * width;
-              left[i] = monoLow + highMid + highSide;
-              right[i] = monoLow + highMid - highSide;
+              const l = left[i];
+              const r = right[i];
+              const mid = 0.5 * (l + r);
+              const side = 0.5 * (l - r) * width;
+              left[i] = mid + side;
+              right[i] = mid - side;
             }
           }
 
