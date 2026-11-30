@@ -1,0 +1,4564 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Ares Master Pro</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React 18 & ReactDOM 18 -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel Standalone para transpilar JSX en el navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        margin: 0;
+        background-color: #150c20;
+        color: #f5f5f5;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        overflow-x: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useRef, useCallback } = React;
+
+      // ============================================================================
+      // 0. INLINE SVG ICONS (Zero external icon library dependencies)
+      // ============================================================================
+      const IconPlay = ({ className = "w-5 h-5" }) => (
+        <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polygon points="5 3 19 12 5 21 5 3" />
+        </svg>
+      );
+      const IconPause = ({ className = "w-5 h-5" }) => (
+        <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <rect x="6" y="4" width="4" height="16" />
+          <rect x="14" y="4" width="4" height="16" />
+        </svg>
+      );
+      const IconSkipBack = ({ className = "w-4 h-4" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polygon points="19 20 9 12 19 4 19 20" />
+          <line x1="5" y1="19" x2="5" y2="5" />
+        </svg>
+      );
+      const IconSkipForward = ({ className = "w-4 h-4" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polygon points="5 4 15 12 5 20 5 4" />
+          <line x1="19" y1="5" x2="19" y2="19" />
+        </svg>
+      );
+      const IconSliders = ({ className = "w-3.5 h-3.5" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <line x1="4" y1="21" x2="4" y2="14" />
+          <line x1="4" y1="10" x2="4" y2="3" />
+          <line x1="12" y1="21" x2="12" y2="12" />
+          <line x1="12" y1="8" x2="12" y2="3" />
+          <line x1="20" y1="21" x2="20" y2="16" />
+          <line x1="20" y1="12" x2="20" y2="3" />
+          <line x1="1" y1="14" x2="7" y2="14" />
+          <line x1="9" y1="8" x2="15" y2="8" />
+          <line x1="17" y1="16" x2="23" y2="16" />
+        </svg>
+      );
+      const IconDownload = ({ className = "w-4 h-4" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+      );
+      const IconRefreshCw = ({ className = "w-4 h-4" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polyline points="23 4 23 10 17 10" />
+          <polyline points="1 20 1 14 7 14" />
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+        </svg>
+      );
+      const IconZap = ({ className = "w-4 h-4" }) => (
+        <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+        </svg>
+      );
+      const IconWaves = ({ className = "w-3.5 h-3.5" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
+          <path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
+          <path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
+        </svg>
+      );
+      const IconDisc = ({ className = "w-5 h-5" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <circle cx="12" cy="12" r="10" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      );
+      const IconTrash2 = ({ className = "w-3.5 h-3.5" }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polyline points="3 6 5 6 21 6" />
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          <line x1="10" y1="11" x2="10" y2="17" />
+          <line x1="14" y1="11" x2="14" y2="17" />
+        </svg>
+      );
+
+      // ============================================================================
+      // 1. AUDIO STORAGE HELPER (IndexedDB + localStorage)
+      // ============================================================================
+      const DB_NAME = "MasterSessionDB";
+      const STORE_NAME = "audioTracks";
+      const DB_VERSION = 1;
+      const SETTINGS_KEY = "ares_master_settings";
+
+      function openAudioDB() {
+        return new Promise((resolve, reject) => {
+          try {
+            if (typeof window === "undefined" || typeof indexedDB === "undefined" || !indexedDB) {
+              reject(new Error("IndexedDB no soportado"));
+              return;
+            }
+            const request = indexedDB.open(DB_NAME, DB_VERSION);
+            request.onupgradeneeded = () => {
+              try {
+                const db = request.result;
+                if (!db.objectStoreNames.contains(STORE_NAME)) {
+                  db.createObjectStore(STORE_NAME, { keyPath: "id" });
+                }
+              } catch (e) {
+                reject(e);
+              }
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error || new Error("Error abriendo IndexedDB"));
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      async function saveAudioToDB(id, fileData, fileName) {
+        try {
+          if (fileData.byteLength > 50 * 1024 * 1024) return;
+          const db = await openAudioDB();
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(STORE_NAME, "readwrite");
+              const store = tx.objectStore(STORE_NAME);
+              store.put({ id, data: fileData, fileName, savedAt: Date.now() });
+              tx.oncomplete = () => resolve();
+              tx.onerror = () => resolve();
+            } catch {
+              resolve();
+            }
+          });
+        } catch (err) {
+          console.warn("IndexedDB save omitido:", err);
+        }
+      }
+
+      async function getAudioFromDB(id) {
+        try {
+          const db = await openAudioDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.get(id);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (err) {
+          console.warn("Error leyendo audio desde IndexedDB:", err);
+          return null;
+        }
+      }
+
+      async function clearAudioDB() {
+        try {
+          const db = await openAudioDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            const store = tx.objectStore(STORE_NAME);
+            store.clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (err) {
+          console.warn("Error limpiando IndexedDB:", err);
+        }
+      }
+
+      function saveSettingsToStorage(settings) {
+        try {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        } catch (e) {
+          console.warn("Error guardando ajustes en localStorage:", e);
+        }
+      }
+
+      function loadSettingsFromStorage() {
+        try {
+          const raw = localStorage.getItem(SETTINGS_KEY);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (e) {
+          console.warn("Error leyendo ajustes desde localStorage:", e);
+          return null;
+        }
+      }
+
+      function clearSettingsStorage() {
+        try {
+          localStorage.removeItem(SETTINGS_KEY);
+        } catch (e) {
+          console.warn("Error limpiando localStorage:", e);
+        }
+      }
+
+      // ============================================================================
+      // 2. AUDIO ANALYZER (ITU-R BS.1770 K-Weighting + Fatigue Shield + Phase Check)
+      // ============================================================================
+      function applyBiquadFilter(data, b0, b1, b2, a1, a2) {
+        const len = data.length;
+        const out = new Float32Array(len);
+        let x1 = 0;
+        let x2 = 0;
+        let y1 = 0;
+        let y2 = 0;
+
+        for (let i = 0; i < len; i++) {
+          const x0 = data[i];
+          const y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+          out[i] = y0;
+          x2 = x1;
+          x1 = x0;
+          y2 = y1;
+          y1 = y0;
+        }
+        return out;
+      }
+
+      function analyzeAudioBuffer(buffer) {
+        const sampleRate = buffer.sampleRate;
+        const numChannels = buffer.numberOfChannels;
+        const length = buffer.length;
+
+        let maxAbsSample = 0.000001;
+        let totalSumSq = 0;
+        let totalSampleSum = 0;
+
+        for (let ch = 0; ch < numChannels; ch++) {
+          const channelData = buffer.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            const val = channelData[i];
+            const absVal = Math.abs(val);
+            if (absVal > maxAbsSample) maxAbsSample = absVal;
+            totalSumSq += val * val;
+            totalSampleSum += val;
+          }
+        }
+
+        // Global L/R Stereo Phase Correlation Measurement (-1.0 to +1.0)
+        let stereoCorrelation = 1.0;
+        if (numChannels >= 2) {
+          const chL = buffer.getChannelData(0);
+          const chR = buffer.getChannelData(1);
+          let sumLR = 0;
+          let sumLL = 0;
+          let sumRR = 0;
+          const corrStep = Math.max(1, Math.floor(length / 200000));
+          for (let i = 0; i < length; i += corrStep) {
+            const l = chL[i];
+            const r = chR[i];
+            sumLR += l * r;
+            sumLL += l * l;
+            sumRR += r * r;
+          }
+          const denom = Math.sqrt(sumLL * sumRR);
+          stereoCorrelation = denom > 1e-12 ? Math.max(-1.0, Math.min(1.0, sumLR / denom)) : 1.0;
+        }
+
+        const meanDcOffset = totalSampleSum / (length * numChannels || 1);
+        const truePeakDb = 20 * Math.log10(Math.min(maxAbsSample, 4.0));
+        const totalSamples = length * numChannels;
+        const meanSq = totalSumSq / (totalSamples || 1);
+        const rms = Math.sqrt(meanSq);
+        const rmsDb = 20 * Math.log10(Math.max(rms, 0.00001));
+        const crestFactorDb = truePeakDb - rmsDb;
+
+        // ITU-R BS.1770 K-weighting high-shelf pre-filter
+        const f0 = 1500 / sampleRate;
+        const K = Math.tan(Math.PI * f0);
+        const Vh = Math.pow(10, 4.0 / 20);
+        const normShelf = 1 / (1 + Math.SQRT2 * K + K * K);
+        const b0_hs = (Vh + Math.sqrt(2 * Vh) * K + K * K) * normShelf;
+        const b1_hs = 2 * (K * K - Vh) * normShelf;
+        const b2_hs = (Vh - Math.sqrt(2 * Vh) * K + K * K) * normShelf;
+        const a1_hs = 2 * (K * K - 1) * normShelf;
+        const a2_hs = (1 - Math.SQRT2 * K + K * K) * normShelf;
+
+        // ITU-R BS.1770 High-pass RLB filter
+        const f_hp = 100 / sampleRate;
+        const K_hp = Math.tan(Math.PI * f_hp);
+        const normHp = 1 / (1 + Math.SQRT2 * K_hp + K_hp * K_hp);
+        const b0_hp = normHp;
+        const b1_hp = -2 * normHp;
+        const b2_hp = normHp;
+        const a1_hp = 2 * (K_hp * K_hp - 1) * normHp;
+        const a2_hp = (1 - Math.SQRT2 * K_hp + K_hp * K_hp) * normHp;
+
+        const step = Math.max(1, Math.floor(length / 250000));
+        const testLen = Math.floor(length / step);
+
+        // Full 1.0-second ending tail inspection for natural decay vs abrupt cut
+        const fullTailSamples = Math.min(length, Math.floor(sampleRate * 1.0));
+        const tailStart = length - fullTailSamples;
+        const quarterSamples = Math.max(1, Math.floor(fullTailSamples / 4));
+        let firstQuarterSumSq = 0;
+        let lastQuarterSumSq = 0;
+        let lastWindowMaxSample = 0;
+
+        for (let ch = 0; ch < numChannels; ch++) {
+          const cd = buffer.getChannelData(ch);
+          for (let i = 0; i < quarterSamples; i++) {
+            const vStart = cd[tailStart + i];
+            firstQuarterSumSq += vStart * vStart;
+
+            const vEnd = cd[length - quarterSamples + i];
+            const absEnd = Math.abs(vEnd);
+            if (absEnd > lastWindowMaxSample) lastWindowMaxSample = absEnd;
+            lastQuarterSumSq += vEnd * vEnd;
+          }
+        }
+
+        const firstQuarterRms = Math.sqrt(firstQuarterSumSq / (quarterSamples * numChannels || 1));
+        const lastQuarterRms = Math.sqrt(lastQuarterSumSq / (quarterSamples * numChannels || 1));
+        const lastQuarterRmsDb = 20 * Math.log10(Math.max(lastQuarterRms, 0.000001));
+        const naturalDecayRatio = firstQuarterRms > 0.0005 ? lastQuarterRms / firstQuarterRms : 0;
+
+        const naturalTailDetected =
+          lastQuarterRmsDb < -35.0 || (naturalDecayRatio < 0.35 && lastQuarterRmsDb < -26.0);
+        const abruptEndingDetected =
+          !naturalTailDetected && (lastQuarterRmsDb > -24.0 || lastWindowMaxSample > 0.14);
+
+        let kSumSq = 0;
+        let lowEnergy = 0;
+        let midEnergy = 0;
+        let highEnergy = 0;
+        let ultraHighEnergy = 0;
+        let midCoreEnergy = 0;
+
+        for (let ch = 0; ch < numChannels; ch++) {
+          const raw = buffer.getChannelData(ch);
+          const sub = new Float32Array(testLen);
+          for (let i = 0; i < testLen; i++) {
+            sub[i] = raw[i * step];
+          }
+
+          const filteredHs = applyBiquadFilter(sub, b0_hs, b1_hs, b2_hs, a1_hs, a2_hs);
+          const filteredK = applyBiquadFilter(filteredHs, b0_hp, b1_hp, b2_hp, a1_hp, a2_hp);
+
+          for (let i = 0; i < testLen; i++) {
+            kSumSq += filteredK[i] * filteredK[i];
+          }
+
+          for (let i = 2; i < testLen; i++) {
+            const s = sub[i];
+            const diff1 = s - sub[i - 1];
+            const diff2 = s - 2 * sub[i - 1] + sub[i - 2];
+            const sq = s * s;
+
+            ultraHighEnergy += diff2 * diff2;
+            highEnergy += diff1 * diff1;
+            midCoreEnergy += sq / (1 + Math.abs(diff1) * 4);
+            lowEnergy += sq / (1 + Math.abs(diff1) * 16);
+            midEnergy += sq * 0.5;
+          }
+        }
+
+        const totalSpec = lowEnergy + midEnergy + highEnergy + 0.00001;
+        const lowEnergyPercent = Math.min(100, Math.max(0, (lowEnergy / totalSpec) * 100));
+        const midEnergyPercent = Math.min(100, Math.max(0, (midEnergy / totalSpec) * 100));
+        const highEnergyPercent = Math.min(100, Math.max(0, (highEnergy / totalSpec) * 100));
+
+        const kMeanSq = kSumSq / (testLen * numChannels || 1);
+        let integratedLufs = -0.691 + 10 * Math.log10(Math.max(kMeanSq, 0.000000001));
+        if (integratedLufs < -65) integratedLufs = -65;
+        if (integratedLufs > 0) integratedLufs = 0;
+
+        const subMudDetected = lowEnergyPercent > 28 || (lowEnergyPercent > 25 && truePeakDb > -1.5);
+        const harshHighsDetected = highEnergyPercent > 34;
+
+        const issues = [];
+        let isPreMastered = false;
+        let confidence = 0;
+
+        if (crestFactorDb < 10.0) {
+          isPreMastered = true;
+          confidence += 45;
+          issues.push(
+            `Rango Dinámico Reducido (Crest Factor: ${crestFactorDb.toFixed(1)} dB): Audio ya comprimido/limitado.`
+          );
+        } else if (crestFactorDb < 11.5) {
+          confidence += 20;
+        }
+
+        if (integratedLufs > -11.5) {
+          isPreMastered = true;
+          confidence += 40;
+          issues.push(
+            `Volumen Alto detectado (${integratedLufs.toFixed(1)} LUFS): Próximo al estándar comercial final.`
+          );
+        }
+
+        if (truePeakDb > -0.8 && crestFactorDb < 11.0) {
+          isPreMastered = true;
+          confidence += 25;
+          issues.push(
+            `Picos controlados a techo (-${Math.abs(truePeakDb).toFixed(2)} dBTP) típicos de limitador DAW.`
+          );
+        }
+
+        if (stereoCorrelation < 0.35) {
+          issues.push(
+            `Correlación de fase L/R baja (${stereoCorrelation.toFixed(2)}): Apertura estéreo limitada a 1.05x para proteger el mono.`
+          );
+        }
+
+        if (subMudDetected) {
+          issues.push(`Exceso de energía en subgraves (>20-120Hz detectado: ${lowEnergyPercent.toFixed(0)}%).`);
+        }
+        if (harshHighsDetected) {
+          issues.push(`Acumulación en agudos altos (>4kHz detectado: ${highEnergyPercent.toFixed(0)}%).`);
+        }
+
+        confidence = Math.min(99, Math.max(15, confidence));
+
+        // Ear Fatigue Shield scan (2.5 kHz - 7 kHz)
+        const fatigueBands = [2500, 3100, 3800, 4200, 4800, 5400, 6200, 7000];
+        const bandEnergies = new Float32Array(fatigueBands.length);
+
+        for (let b = 0; b < fatigueBands.length; b++) {
+          const bandFreq = fatigueBands[b];
+          const Q = 2.5;
+          const w0 = (2 * Math.PI * bandFreq) / sampleRate;
+          const alpha = Math.sin(w0) / (2 * Q);
+          const b0_bp = alpha;
+          const b1_bp = 0;
+          const b2_bp = -alpha;
+          const a0_bp = 1 + alpha;
+          const a1_bp = -2 * Math.cos(w0);
+          const a2_bp = 1 - alpha;
+
+          const sub = new Float32Array(testLen);
+          const raw = buffer.getChannelData(0);
+          for (let i = 0; i < testLen; i++) sub[i] = raw[i * step];
+
+          const bpFiltered = applyBiquadFilter(
+            sub,
+            b0_bp / a0_bp,
+            b1_bp / a0_bp,
+            b2_bp / a0_bp,
+            a1_bp / a0_bp,
+            a2_bp / a0_bp
+          );
+
+          let bSum = 0;
+          for (let i = 0; i < testLen; i++) bSum += bpFiltered[i] * bpFiltered[i];
+          bandEnergies[b] = bSum;
+        }
+
+        let meanFatigueEnergy = 0;
+        for (let b = 0; b < bandEnergies.length; b++) meanFatigueEnergy += bandEnergies[b];
+        meanFatigueEnergy /= bandEnergies.length;
+
+        let maxBandIdx = 0;
+        let maxBandVal = 0;
+        for (let b = 0; b < bandEnergies.length; b++) {
+          if (bandEnergies[b] > maxBandVal) {
+            maxBandVal = bandEnergies[b];
+            maxBandIdx = b;
+          }
+        }
+
+        const fatigueRatio = meanFatigueEnergy > 0 ? maxBandVal / meanFatigueEnergy : 1.0;
+        const peakFatigueFreq = fatigueBands[maxBandIdx];
+
+        const isDynamicMix = crestFactorDb > 10.5;
+        const isSquashedAITrack =
+          crestFactorDb < 8.5 &&
+          fatigueRatio > 1.45 &&
+          peakFatigueFreq >= 3500 &&
+          peakFatigueFreq <= 6500;
+
+        let earFatigueDetected = false;
+        let earFatigueReductionDb = 0.0;
+        let earFatigueDiagnosis = "Espectro limpio: pulido transparente (0 dB)";
+
+        if (isDynamicMix) {
+          earFatigueDetected = false;
+          earFatigueReductionDb = -0.8;
+          earFatigueDiagnosis = `Dinámica musical (Crest Factor: ${crestFactorDb.toFixed(1)} dB): De-Harsh suave (-0.8 dB en 5.2 kHz)`;
+        } else if (isSquashedAITrack) {
+          earFatigueDetected = true;
+          const rawReduction = -2.2 - (fatigueRatio - 1.45) * 2.5;
+          earFatigueReductionDb = Number(Math.max(-3.5, Math.min(-2.5, rawReduction)).toFixed(1));
+          const freqDisplay = (peakFatigueFreq / 1000).toFixed(1);
+          earFatigueDiagnosis = `Resonancia metálica IA en ${freqDisplay} kHz: rescate ${earFatigueReductionDb} dB`;
+        } else if (fatigueRatio > 1.4 || (harshHighsDetected && fatigueRatio > 1.2)) {
+          earFatigueDetected = true;
+          const rawReduction = -1.0 - (fatigueRatio - 1.2) * 1.5;
+          earFatigueReductionDb = Number(Math.max(-1.8, Math.min(-0.8, rawReduction)).toFixed(1));
+          const freqDisplay = (peakFatigueFreq / 1000).toFixed(1);
+          earFatigueDiagnosis = `Fatiga detectada en ${freqDisplay} kHz: suavizada ${earFatigueReductionDb} dB`;
+        } else if (isPreMastered && !harshHighsDetected) {
+          earFatigueDetected = false;
+          earFatigueReductionDb = 0.0;
+          earFatigueDiagnosis = "0 dB (Sin fatiga detectada: Mezcla balanceada)";
+        }
+
+        let isAIGenerated = false;
+        if (isSquashedAITrack) {
+          isAIGenerated = true;
+          isPreMastered = false;
+          issues.push(
+            `Pista aplastada con artefactos IA detectada: Aspereza en ${(peakFatigueFreq / 1000).toFixed(1)} kHz.`
+          );
+        }
+
+        const aiHarshnessDetected =
+          isAIGenerated || (earFatigueDetected && peakFatigueFreq >= 3500 && peakFatigueFreq <= 6500);
+
+        if (abruptEndingDetected) {
+          issues.push("Final cortado abruptamente detectado (Auto-Outro Fade activado).");
+        } else if (naturalTailDetected) {
+          issues.push("Cola natural detectada al final (Auto-Outro Fade desactivado automáticamente).");
+        }
+
+        const deHarshActive = earFatigueDetected || harshHighsDetected || isAIGenerated;
+        const deHarshDb = earFatigueReductionDb;
+        const vocalScaleFactor = highEnergyPercent > 32 ? 0.5 : 1.0;
+        const bassBoostAllowed = !subMudDetected && !isPreMastered;
+
+        const airToMidRatio = ultraHighEnergy / (midCoreEnergy || 1.0);
+        let silkyAirAutoPercent = 55;
+        let silkyAirStatus = "Pista opaca en agudos: Silky Air activo (55%)";
+        let silkyAirBypass = false;
+        let needsAirOnly = false;
+        let airBoostDb = 0.0;
+
+        if (isPreMastered && !isAIGenerated) {
+          if (airToMidRatio < 0.28 || highEnergyPercent < 26) {
+            needsAirOnly = true;
+            silkyAirAutoPercent = 45;
+            airBoostDb = 1.0;
+            silkyAirStatus = "Toque final: Silky Air activo (45%) • Realce 11kHz (+1.0 dB)";
+            silkyAirBypass = false;
+          } else {
+            silkyAirAutoPercent = 0;
+            airBoostDb = 0.0;
+            silkyAirStatus = "Máster equilibrado: Silky Air en reposo (0 dB)";
+            silkyAirBypass = true;
+          }
+        } else if (airToMidRatio > 0.4 || highEnergyPercent > 33) {
+          silkyAirAutoPercent = 0;
+          silkyAirStatus = "Brillo óptimo detectado: Silky Air en reposo (0%)";
+          silkyAirBypass = true;
+        } else if (airToMidRatio > 0.26) {
+          silkyAirAutoPercent = 35;
+          silkyAirStatus = "Brillo balanceado: Silky Air sutil (35%)";
+          silkyAirBypass = false;
+        } else {
+          silkyAirAutoPercent = 55;
+          silkyAirStatus = "Pista opaca en extremos agudos: Silky Air activo (55%)";
+          silkyAirBypass = false;
+        }
+
+        let suggestedGainToTarget = 0.0;
+        let smartLoudnessLocked = false;
+        if (isPreMastered && integratedLufs >= -13.5 && integratedLufs <= -7.0) {
+          suggestedGainToTarget = 0.0;
+          smartLoudnessLocked = true;
+        } else {
+          const targetLufsRef = -14.0;
+          const rawDiff = targetLufsRef - integratedLufs;
+          suggestedGainToTarget = Number(Math.max(-6.0, Math.min(8.0, rawDiff)).toFixed(1));
+        }
+
+        let recommendation = "";
+        if (isDynamicMix) {
+          recommendation = `Mezcla Dinámica detectada (Crest Factor: ${crestFactorDb.toFixed(1)} dB). Dinámica 100% natural preservada: compresor en bypass, De-Harsh suave (-0.8 dB en 5.2 kHz), sub-bajo en 58 Hz (+0.8 dB) y apertura limpia de aire en 12 kHz (+1.2 dB).`;
+        } else if (isAIGenerated) {
+          recommendation = `Pista aplastada con artefactos IA detectada (${integratedLufs.toFixed(1)} LUFS, Crest Factor: ${crestFactorDb.toFixed(1)} dB). Modo Rescate IA activo: corte quirúrgico en ${peakFatigueFreq} Hz (${earFatigueReductionDb} dB), sub-graves en mono y protección True Peak a -1.0 dBTP.`;
+        } else if (isPreMastered) {
+          if (needsAirOnly) {
+            recommendation = `Pista ya masterizada detectada (${integratedLufs.toFixed(1)} LUFS • Crest: ${crestFactorDb.toFixed(1)} dB). Compresor y graves en bypass; aplicando solo toque de Silky Air (11 kHz) y protección True Peak.`;
+          } else {
+            recommendation = `Máster comercial detectado (${integratedLufs.toFixed(1)} LUFS • Crest: ${crestFactorDb.toFixed(1)} dB). Compresor en bypass, graves en 0.0 dB, volumen original preservado y protección True Peak a -1.0 dBTP.`;
+          }
+        } else {
+          recommendation =
+            "Mezcla Dinámica / Cruda: Modo Mastering Completo Habilitado. Espacio headroom disponible para ecualización tonal adaptativa, compresión sidechain libre de subgraves y realce transparente hasta el objetivo.";
+        }
+
+        return {
+          integratedLufs: Number(integratedLufs.toFixed(1)),
+          truePeakDb: Number(truePeakDb.toFixed(2)),
+          rmsDb: Number(rmsDb.toFixed(1)),
+          crestFactorDb: Number(crestFactorDb.toFixed(1)),
+          stereoCorrelation: Number(stereoCorrelation.toFixed(2)),
+          dcOffset: Number(Math.abs(meanDcOffset).toFixed(4)),
+          spectralBalance: {
+            lowEnergyPercent: Number(lowEnergyPercent.toFixed(1)),
+            midEnergyPercent: Number(midEnergyPercent.toFixed(1)),
+            highEnergyPercent: Number(highEnergyPercent.toFixed(1)),
+            subMudDetected,
+            harshHighsDetected,
+          },
+          earFatigueShield: {
+            detected: earFatigueDetected,
+            frequencyHz: peakFatigueFreq,
+            reductionDb: earFatigueReductionDb,
+            diagnosis: earFatigueDiagnosis,
+          },
+          dspAdaptations: {
+            deHarshActive,
+            deHarshDb,
+            vocalScaleFactor,
+            bassBoostAllowed,
+            suggestedGainToTarget,
+            silkyAirAutoPercent,
+            silkyAirStatus,
+            silkyAirBypass,
+            needsAirOnly,
+            airBoostDb,
+            smartLoudnessLocked,
+            isDynamicMix,
+            compBypass: isDynamicMix || isPreMastered,
+            aiHarshnessDetected,
+          },
+          isPreMastered,
+          isAIGenerated,
+          aiHarshnessDetected,
+          isDynamicMix,
+          abruptEndingDetected,
+          naturalTailDetected,
+          confidence,
+          detectedIssues: issues,
+          recommendation,
+        };
+      }
+
+      // ============================================================================
+      // 3. 18 GENRE PRESETS
+      // ============================================================================
+      const GENRE_PRESETS = [
+        {
+          id: "ai_audio_rescue_club",
+          name: "1. AI Audio Rescue & Club",
+          genreTag: "AI & CLUB PUNCH",
+          targetLufs: -9.5,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 58,
+          bassGainDb: 1.5,
+          vocalFreq: 2800,
+          vocalGainDb: 0.0,
+          deHarshFreq: 4200,
+          deHarshGainDb: -3.0,
+          airFreq: 11000,
+          airGainDb: 0.6,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -11,
+          compKneeDb: 14,
+          softClipDrive: 0.35,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "ai_clean_streaming_pro",
+          name: "2. AI Clean Streaming Pro",
+          genreTag: "AI STREAMING",
+          targetLufs: -14.0,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 60,
+          bassGainDb: 0.5,
+          vocalFreq: 2800,
+          vocalGainDb: 0.4,
+          deHarshFreq: 4200,
+          deHarshGainDb: -2.5,
+          airFreq: 12000,
+          airGainDb: 0.6,
+          compEnabled: false,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.0,
+          compThresholdDb: 0,
+          compKneeDb: 16,
+          softClipDrive: 0.15,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "streaming_neutral_trans",
+          name: "3. Streaming Neutral / Transparent",
+          genreTag: "NEUTRAL / FLAT",
+          targetLufs: -14.0,
+          ceilingDb: -1.0,
+          subCutFreq: 28,
+          bassFreq: 60,
+          bassGainDb: 0.0,
+          vocalFreq: 2800,
+          vocalGainDb: 0.0,
+          deHarshFreq: 3800,
+          deHarshGainDb: 0.0,
+          airFreq: 12000,
+          airGainDb: 0.0,
+          compEnabled: false,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.0,
+          compThresholdDb: 0,
+          compKneeDb: 20,
+          softClipDrive: 0.1,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "latin_urban_reggaeton",
+          name: "4. Latin Urban / Reggaetón",
+          genreTag: "DEMBOW & TRAP",
+          targetLufs: -9.0,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 60,
+          bassGainDb: 1.2,
+          vocalFreq: 2800,
+          vocalGainDb: 0.8,
+          deHarshFreq: 4200,
+          deHarshGainDb: -1.0,
+          airFreq: 11000,
+          airGainDb: 0.5,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -11,
+          compKneeDb: 12,
+          softClipDrive: 0.35,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "edm_progressive_club",
+          name: "5. EDM / Progressive Club",
+          genreTag: "MAINROOM & FESTIVAL",
+          targetLufs: -8.5,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 58,
+          bassGainDb: 1.5,
+          vocalFreq: 2800,
+          vocalGainDb: 0.6,
+          deHarshFreq: 4200,
+          deHarshGainDb: -2.0,
+          airFreq: 11000,
+          airGainDb: 0.8,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -10,
+          compKneeDb: 12,
+          softClipDrive: 0.38,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "dubstep_bass_music",
+          name: "6. Dubstep / Bass Music",
+          genreTag: "SUB & IMPACT",
+          targetLufs: -8.5,
+          ceilingDb: -1.0,
+          subCutFreq: 32,
+          bassFreq: 60,
+          bassGainDb: 1.0,
+          vocalFreq: 2800,
+          vocalGainDb: 0.0,
+          deHarshFreq: 4500,
+          deHarshGainDb: -1.5,
+          airFreq: 11000,
+          airGainDb: 0.5,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -10,
+          compKneeDb: 10,
+          softClipDrive: 0.38,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "dnb_liquid",
+          name: "7. Drum & Bass / Liquid",
+          genreTag: "174 BPM & SUB",
+          targetLufs: -8.5,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 55,
+          bassGainDb: 1.2,
+          vocalFreq: 2800,
+          vocalGainDb: 0.0,
+          deHarshFreq: 4500,
+          deHarshGainDb: -1.2,
+          airFreq: 11000,
+          airGainDb: 0.6,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -10,
+          compKneeDb: 10,
+          softClipDrive: 0.38,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "trap_modern_hiphop",
+          name: "8. Trap / Hip-Hop Moderno",
+          genreTag: "808 & VOCAL",
+          targetLufs: -8.5,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 50,
+          bassGainDb: 1.5,
+          vocalFreq: 3000,
+          vocalGainDb: 1.0,
+          deHarshFreq: 4200,
+          deHarshGainDb: -1.2,
+          airFreq: 11000,
+          airGainDb: 0.5,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -10,
+          compKneeDb: 10,
+          softClipDrive: 0.4,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "phonk_drift",
+          name: "9. Phonk / Drift",
+          genreTag: "HEAVY 808",
+          targetLufs: -8.5,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 55,
+          bassGainDb: 1.5,
+          vocalFreq: 2800,
+          vocalGainDb: 0.0,
+          deHarshFreq: 4000,
+          deHarshGainDb: -1.5,
+          airFreq: 10000,
+          airGainDb: 0.0,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -10,
+          compKneeDb: 10,
+          softClipDrive: 0.4,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "house_classic_tech",
+          name: "10. House (Classic / Deep / Tech)",
+          genreTag: "FOUR ON THE FLOOR",
+          targetLufs: -9.5,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 60,
+          bassGainDb: 1.0,
+          vocalFreq: 2800,
+          vocalGainDb: 0.0,
+          deHarshFreq: 4500,
+          deHarshGainDb: -0.5,
+          airFreq: 10000,
+          airGainDb: 0.8,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -11,
+          compKneeDb: 14,
+          softClipDrive: 0.3,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "afro_house_organic",
+          name: "11. Afro House / Organic",
+          genreTag: "GROOVE & PERCUSIÓN",
+          targetLufs: -9.5,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 55,
+          bassGainDb: 1.0,
+          vocalFreq: 2800,
+          vocalGainDb: 0.0,
+          deHarshFreq: 4500,
+          deHarshGainDb: -0.5,
+          airFreq: 11000,
+          airGainDb: 0.8,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -11,
+          compKneeDb: 14,
+          softClipDrive: 0.3,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "ukg_garage",
+          name: "12. UKG (UK Garage / 2-Step)",
+          genreTag: "2-STEP & BASS",
+          targetLufs: -9.5,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 55,
+          bassGainDb: 1.2,
+          vocalFreq: 2800,
+          vocalGainDb: 0.0,
+          deHarshFreq: 4200,
+          deHarshGainDb: -1.0,
+          airFreq: 12000,
+          airGainDb: 0.6,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -11,
+          compKneeDb: 12,
+          softClipDrive: 0.35,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "electropop_bright",
+          name: "13. Electropop / Bright & Crisp",
+          genreTag: "BRILLO & SINTES",
+          targetLufs: -9.5,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 65,
+          bassGainDb: 0.8,
+          vocalFreq: 2800,
+          vocalGainDb: 1.0,
+          deHarshFreq: 4500,
+          deHarshGainDb: -0.6,
+          airFreq: 11000,
+          airGainDb: 0.8,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -12,
+          compKneeDb: 16,
+          softClipDrive: 0.22,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "pop_comercial_radio",
+          name: "14. Pop Comercial / Radio Balanced",
+          genreTag: "EQUILIBRIO RADIO",
+          targetLufs: -10.5,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 70,
+          bassGainDb: 0.5,
+          vocalFreq: 2800,
+          vocalGainDb: 1.2,
+          deHarshFreq: 4200,
+          deHarshGainDb: -0.8,
+          airFreq: 11000,
+          airGainDb: 0.6,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -12,
+          compKneeDb: 16,
+          softClipDrive: 0.25,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "synthwave_darkwave",
+          name: "15. Synthwave / Darkwave",
+          genreTag: "CALIDEZ VINTAGE",
+          targetLufs: -10.5,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 80,
+          bassGainDb: 1.2,
+          vocalFreq: 2500,
+          vocalGainDb: 0.5,
+          deHarshFreq: 5000,
+          deHarshGainDb: -1.0,
+          airFreq: 12000,
+          airGainDb: 0.6,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -11,
+          compKneeDb: 14,
+          softClipDrive: 0.28,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "chillwave_lofi",
+          name: "16. Chillwave / Lo-Fi",
+          genreTag: "TONO RELAJADO",
+          targetLufs: -14.0,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 90,
+          bassGainDb: 1.0,
+          vocalFreq: 2800,
+          vocalGainDb: 0.0,
+          deHarshFreq: 4500,
+          deHarshGainDb: -1.5,
+          airFreq: 12000,
+          airGainDb: -0.5,
+          compEnabled: false,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.0,
+          compThresholdDb: 0,
+          compKneeDb: 20,
+          softClipDrive: 0.15,
+          stereoWidth: 1.08,
+        },
+        {
+          id: "wide_immersive_3d",
+          name: "17. Wide & Immersive 3D",
+          genreTag: "ESPACIAL 3D",
+          targetLufs: -11.0,
+          ceilingDb: -1.0,
+          subCutFreq: 30,
+          bassFreq: 60,
+          bassGainDb: 0.8,
+          vocalFreq: 2800,
+          vocalGainDb: 0.8,
+          deHarshFreq: 4500,
+          deHarshGainDb: -0.5,
+          airFreq: 12000,
+          airGainDb: 1.5,
+          compEnabled: true,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.25,
+          compThresholdDb: -12,
+          compKneeDb: 16,
+          softClipDrive: 0.25,
+          stereoWidth: 1.3,
+        },
+        {
+          id: "acustico_cinematic",
+          name: "18. Acústico / Cinematic & Balada",
+          genreTag: "MÁXIMA DINÁMICA",
+          targetLufs: -14.0,
+          ceilingDb: -1.0,
+          subCutFreq: 28,
+          bassFreq: 70,
+          bassGainDb: 0.0,
+          vocalFreq: 2500,
+          vocalGainDb: 1.0,
+          deHarshFreq: 4500,
+          deHarshGainDb: -0.5,
+          airFreq: 12000,
+          airGainDb: 1.0,
+          compEnabled: false,
+          compAttackMs: 35,
+          compReleaseMs: 85,
+          compRatio: 1.0,
+          compThresholdDb: 0,
+          compKneeDb: 20,
+          softClipDrive: 0.1,
+          stereoWidth: 1.08,
+        },
+      ];
+
+      // ============================================================================
+      // 4. NATIVE 24-BIT VERBATIM FLAC ENCODER + MD5 + CRC-8 / CRC-16 (ZERO OVERFLOW)
+      // ============================================================================
+      function computeMd5Digest(bytes) {
+        const k = new Uint32Array([
+          0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+          0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+          0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+          0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+          0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+          0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+          0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+          0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391,
+        ]);
+        const s = [
+          7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+          5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+          4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+          6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+        ];
+
+        const origLen = bytes.length;
+        const bitLenLo = (origLen * 8) >>> 0;
+        const bitLenHi = Math.floor((origLen * 8) / 0x100000000) >>> 0;
+        const padLen = ((origLen + 8) >> 6) * 64 + 64;
+        const padded = new Uint8Array(padLen);
+        padded.set(bytes);
+        padded[origLen] = 0x80;
+        const dv = new DataView(padded.buffer);
+        dv.setUint32(padLen - 8, bitLenLo, true);
+        dv.setUint32(padLen - 4, bitLenHi, true);
+
+        let a0 = 0x67452301;
+        let b0 = 0xefcdab89;
+        let c0 = 0x98badcfe;
+        let d0 = 0x10325476;
+        const M = new Uint32Array(16);
+
+        for (let offset = 0; offset < padLen; offset += 64) {
+          for (let j = 0; j < 16; j++) M[j] = dv.getUint32(offset + j * 4, true);
+          let A = a0;
+          let B = b0;
+          let C = c0;
+          let D = d0;
+          for (let i = 0; i < 64; i++) {
+            let F = 0;
+            let g = 0;
+            if (i < 16) {
+              F = (B & C) | (~B & D);
+              g = i;
+            } else if (i < 32) {
+              F = (D & B) | (~D & C);
+              g = (5 * i + 1) % 16;
+            } else if (i < 48) {
+              F = B ^ C ^ D;
+              g = (3 * i + 5) % 16;
+            } else {
+              F = C ^ (B | ~D);
+              g = (7 * i) % 16;
+            }
+            F = (F + A + k[i] + M[g]) >>> 0;
+            A = D;
+            D = C;
+            C = B;
+            B = (B + ((F << s[i]) | (F >>> (32 - s[i])))) >>> 0;
+          }
+          a0 = (a0 + A) >>> 0;
+          b0 = (b0 + B) >>> 0;
+          c0 = (c0 + C) >>> 0;
+          d0 = (d0 + D) >>> 0;
+        }
+
+        const out = new Uint8Array(16);
+        const outView = new DataView(out.buffer);
+        outView.setUint32(0, a0, true);
+        outView.setUint32(4, b0, true);
+        outView.setUint32(8, c0, true);
+        outView.setUint32(12, d0, true);
+        return out;
+      }
+
+      const FLAC_CRC8_TABLE = new Uint8Array(256);
+      const FLAC_CRC16_TABLE = new Uint16Array(256);
+      (function initFlacCrcTables() {
+        for (let i = 0; i < 256; i++) {
+          let c8 = i;
+          for (let b = 0; b < 8; b++) c8 = c8 & 0x80 ? ((c8 << 1) ^ 0x07) & 0xff : (c8 << 1) & 0xff;
+          FLAC_CRC8_TABLE[i] = c8;
+
+          let c16 = i << 8;
+          for (let b = 0; b < 8; b++)
+            c16 = c16 & 0x8000 ? ((c16 << 1) ^ 0x8005) & 0xffff : (c16 << 1) & 0xffff;
+          FLAC_CRC16_TABLE[i] = c16;
+        }
+      })();
+
+      function flacCrc8(data, start, end) {
+        let crc = 0;
+        for (let i = start; i < end; i++) crc = FLAC_CRC8_TABLE[(crc ^ data[i]) & 0xff];
+        return crc;
+      }
+
+      function flacCrc16(data, start, end) {
+        let crc = 0;
+        for (let i = start; i < end; i++)
+          crc = ((crc << 8) ^ FLAC_CRC16_TABLE[((crc >>> 8) ^ data[i]) & 0xff]) & 0xffff;
+        return crc;
+      }
+
+      function encodeFlacUtf8Number(val) {
+        if (val < 0x80) return [val & 0x7f];
+        if (val < 0x800) return [0xc0 | ((val >> 6) & 0x1f), 0x80 | (val & 0x3f)];
+        if (val < 0x10000)
+          return [0xe0 | ((val >> 12) & 0x0f), 0x80 | ((val >> 6) & 0x3f), 0x80 | (val & 0x3f)];
+        if (val < 0x200000)
+          return [
+            0xf0 | ((val >> 18) & 0x07),
+            0x80 | ((val >> 12) & 0x3f),
+            0x80 | ((val >> 6) & 0x3f),
+            0x80 | (val & 0x3f),
+          ];
+        if (val < 0x4000000)
+          return [
+            0xf8 | ((val >> 24) & 0x03),
+            0x80 | ((val >> 18) & 0x3f),
+            0x80 | ((val >> 12) & 0x3f),
+            0x80 | ((val >> 6) & 0x3f),
+            0x80 | (val & 0x3f),
+          ];
+        return [
+          0xfc | (Math.floor(val / 0x40000000) & 0x01),
+          0x80 | ((val >> 24) & 0x3f),
+          0x80 | ((val >> 18) & 0x3f),
+          0x80 | ((val >> 12) & 0x3f),
+          0x80 | ((val >> 6) & 0x3f),
+          0x80 | (val & 0x3f),
+        ];
+      }
+
+      function getFlacSampleRateCode(sr) {
+        const rates = {
+          88200: 1,
+          176400: 2,
+          192000: 3,
+          8000: 4,
+          16000: 5,
+          22050: 6,
+          24000: 7,
+          32000: 8,
+          44100: 9,
+          48000: 10,
+          96000: 11,
+        };
+        return rates[sr] || 0;
+      }
+
+      function audioBufferToFlacBlob(buffer) {
+        const numChannels = Math.min(2, buffer.numberOfChannels);
+        const sampleRate = buffer.sampleRate;
+        const totalSamples = buffer.length;
+        const blockSize = 4096;
+
+        const pcmChannels = [];
+        const md5RawBytes = new Uint8Array(totalSamples * numChannels * 3);
+        let md5Offset = 0;
+
+        for (let c = 0; c < numChannels; c++) {
+          pcmChannels.push(new Int32Array(totalSamples));
+        }
+
+        const floatChannels = [];
+        for (let c = 0; c < numChannels; c++) {
+          floatChannels.push(buffer.getChannelData(c));
+        }
+
+        for (let i = 0; i < totalSamples; i++) {
+          for (let c = 0; c < numChannels; c++) {
+            const clamped = Math.max(-1.0, Math.min(1.0, floatChannels[c][i]));
+            const int24 = clamped < 0 ? Math.round(clamped * 8388608) : Math.round(clamped * 8388607);
+            const q = Math.max(-8388608, Math.min(8388607, int24));
+            pcmChannels[c][i] = q;
+
+            const u24 = q < 0 ? q + 0x1000000 : q;
+            md5RawBytes[md5Offset++] = u24 & 0xff;
+            md5RawBytes[md5Offset++] = (u24 >>> 8) & 0xff;
+            md5RawBytes[md5Offset++] = (u24 >>> 16) & 0xff;
+          }
+        }
+
+        const md5Digest = computeMd5Digest(md5RawBytes);
+        const chunks = [];
+
+        const header = new Uint8Array(42);
+        header[0] = 0x66;
+        header[1] = 0x4c;
+        header[2] = 0x61;
+        header[3] = 0x43;
+        header[4] = 0x80;
+        header[5] = 0x00;
+        header[6] = 0x00;
+        header[7] = 0x22;
+
+        header[8] = (blockSize >>> 8) & 0xff;
+        header[9] = blockSize & 0xff;
+        header[10] = (blockSize >>> 8) & 0xff;
+        header[11] = blockSize & 0xff;
+        header[12] = 0;
+        header[13] = 0;
+        header[14] = 0;
+        header[15] = 0;
+        header[16] = 0;
+        header[17] = 0;
+
+        const bpsMinus1 = 23;
+        const chMinus1 = numChannels - 1;
+        const totalSamplesHigh4 = Math.floor(totalSamples / 0x100000000) & 0x0f;
+        const totalSamplesLow32 = totalSamples >>> 0;
+
+        header[18] = (sampleRate >>> 12) & 0xff;
+        header[19] = (sampleRate >>> 4) & 0xff;
+        header[20] =
+          (((sampleRate & 0x0f) << 4) | ((chMinus1 & 0x07) << 1) | ((bpsMinus1 >>> 4) & 0x01)) & 0xff;
+        header[21] = (((bpsMinus1 & 0x0f) << 4) | totalSamplesHigh4) & 0xff;
+        header[22] = (totalSamplesLow32 >>> 24) & 0xff;
+        header[23] = (totalSamplesLow32 >>> 16) & 0xff;
+        header[24] = (totalSamplesLow32 >>> 8) & 0xff;
+        header[25] = totalSamplesLow32 & 0xff;
+
+        header.set(md5Digest, 26);
+        chunks.push(header);
+
+        const srCode = getFlacSampleRateCode(sampleRate);
+        const chAssign = numChannels === 2 ? 1 : 0;
+        const sampleSizeCode = 6;
+        let frameIndex = 0;
+
+        for (let start = 0; start < totalSamples; start += blockSize) {
+          const n = Math.min(blockSize, totalSamples - start);
+          let blockCode = 7;
+          if (n === 4096) blockCode = 12;
+          else if (n <= 256) blockCode = 6;
+
+          const utf8FrameNum = encodeFlacUtf8Number(frameIndex);
+          const extraHeaderBytes =
+            (blockCode === 6 ? 1 : blockCode === 7 ? 2 : 0) +
+            (srCode === 0 ? 2 : 0);
+
+          const frameHeaderLen = 4 + utf8FrameNum.length + extraHeaderBytes + 1;
+          const subframesLen = numChannels * (1 + n * 3);
+          const totalFrameLen = frameHeaderLen + subframesLen + 2;
+
+          const frame = new Uint8Array(totalFrameLen);
+          let pos = 0;
+
+          frame[pos++] = 0xff;
+          frame[pos++] = 0xf8;
+          frame[pos++] = ((blockCode & 0x0f) << 4) | (srCode & 0x0f);
+          frame[pos++] = ((chAssign & 0x0f) << 4) | ((sampleSizeCode & 0x07) << 1);
+
+          for (let u = 0; u < utf8FrameNum.length; u++) {
+            frame[pos++] = utf8FrameNum[u];
+          }
+
+          if (blockCode === 6) {
+            frame[pos++] = (n - 1) & 0xff;
+          } else if (blockCode === 7) {
+            frame[pos++] = ((n - 1) >>> 8) & 0xff;
+            frame[pos++] = (n - 1) & 0xff;
+          }
+
+          if (srCode === 0) {
+            frame[pos++] = (sampleRate >>> 8) & 0xff;
+            frame[pos++] = sampleRate & 0xff;
+          }
+
+          frame[pos] = flacCrc8(frame, 0, pos);
+          pos++;
+
+          for (let c = 0; c < numChannels; c++) {
+            frame[pos++] = 0x02;
+            const chData = pcmChannels[c];
+            for (let i = 0; i < n; i++) {
+              const val = chData[start + i];
+              const u24 = val < 0 ? val + 0x1000000 : val;
+              frame[pos++] = (u24 >>> 16) & 0xff;
+              frame[pos++] = (u24 >>> 8) & 0xff;
+              frame[pos++] = u24 & 0xff;
+            }
+          }
+
+          const crc16 = flacCrc16(frame, 0, pos);
+          frame[pos++] = (crc16 >>> 8) & 0xff;
+          frame[pos++] = crc16 & 0xff;
+
+          chunks.push(frame);
+          frameIndex++;
+        }
+
+        return new Blob(chunks, { type: "audio/flac" });
+      }
+
+      // ============================================================================
+      // 5. REAL-TIME WEB AUDIO API DSP ENGINE + LOSSLESS OFFLINE RENDERER
+      // ============================================================================
+      class MasteringEngine {
+        constructor() {
+          this.ctx = null;
+          this.sourceNode = null;
+          this.drySourceNode = null;
+          this.currentBuffer = null;
+
+          this.subCut1 = null;
+          this.subCut2 = null;
+          this.bassBodyFilter = null;
+          this.lowShelfFilter = null;
+          this.aiMudCutFilter = null;
+          this.vocalFilter = null;
+          this.deHarshFilter = null;
+          this.deEsserFilter = null;
+          this.highShelfFilter = null;
+          this.silkyAirFilter = null;
+          this.aiUltraLowpass = null;
+          this.glueCompressor = null;
+          this.makeupGainNode = null;
+          this.safetyLimiter = null;
+
+          this.stereoLowLpL = null;
+          this.stereoLowLpR = null;
+          this.stereoHighHpL = null;
+          this.stereoHighHpR = null;
+          this.stereoSplitter = null;
+          this.stereoMerger = null;
+          this.monoSumGain = null;
+          this.highMidGainL = null;
+          this.highMidGainR = null;
+          this.highSideGainL = null;
+          this.highSideGainR = null;
+
+          this.dryTrimGain = null;
+          this.dryGain = null;
+          this.wetGain = null;
+          this.liveFadeGain = null;
+          this.mainOutput = null;
+          this.analyser = null;
+
+          this.currentParams = null;
+          this.currentAnalysis = null;
+          this.isPlaying = false;
+          this.startTime = 0;
+          this.pauseOffset = 0;
+          this.isBypass = false;
+          this.graphInitialized = false;
+        }
+
+        getAudioContext() {
+          if (!this.ctx) {
+            const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtxClass();
+          }
+          return this.ctx;
+        }
+
+        async unlockMobileAudio() {
+          const ctx = this.getAudioContext();
+          if (ctx.state === "suspended" || ctx.state === "interrupted") {
+            try {
+              await ctx.resume();
+            } catch (e) {
+              console.warn("AudioContext resume warning:", e);
+            }
+          }
+          try {
+            const silentBuffer = ctx.createBuffer(1, 1, 22050);
+            const src = ctx.createBufferSource();
+            src.buffer = silentBuffer;
+            src.connect(ctx.destination);
+            src.start(0);
+            src.onended = () => {
+              try {
+                src.disconnect();
+              } catch {}
+            };
+          } catch {}
+          return ctx.state === "running";
+        }
+
+        setBuffer(buffer) {
+          MasteringEngine.removeDcOffset(buffer);
+          this.currentBuffer = buffer;
+          this.pauseOffset = 0;
+          this.stop();
+          this.updateDryTrimLevel();
+        }
+
+        getBuffer() {
+          return this.currentBuffer;
+        }
+
+        updateDryTrimLevel() {
+          if (!this.dryTrimGain || !this.currentBuffer || !this.ctx) return;
+          let rawMax = 0.001;
+          const ch0 = this.currentBuffer.getChannelData(0);
+          const step = Math.max(1, Math.floor(ch0.length / 50000));
+          for (let i = 0; i < ch0.length; i += step) {
+            const a = Math.abs(ch0[i]);
+            if (a > rawMax) rawMax = a;
+          }
+          const trim = Math.min(2.2, 0.89125 / rawMax);
+          this.dryTrimGain.gain.setTargetAtTime(trim, this.ctx.currentTime, 0.015);
+        }
+
+        initGraph(params, analysis) {
+          const ctx = this.getAudioContext();
+          this.currentParams = params;
+          this.currentAnalysis = analysis;
+
+          if (!this.graphInitialized) {
+            this.mainOutput = ctx.createGain();
+            this.liveFadeGain = ctx.createGain();
+            this.liveFadeGain.gain.value = 1.0;
+
+            this.analyser = ctx.createAnalyser();
+            this.analyser.fftSize = 512;
+            this.analyser.smoothingTimeConstant = 0.78;
+
+            this.mainOutput.connect(this.liveFadeGain);
+            this.liveFadeGain.connect(this.analyser);
+            this.analyser.connect(ctx.destination);
+
+            this.dryTrimGain = ctx.createGain();
+            this.dryGain = ctx.createGain();
+            this.wetGain = ctx.createGain();
+
+            this.dryTrimGain.connect(this.dryGain);
+            this.dryGain.connect(this.mainOutput);
+            this.wetGain.connect(this.mainOutput);
+
+            this.subCut1 = ctx.createBiquadFilter();
+            this.subCut1.type = "highpass";
+            this.subCut1.frequency.value = 28;
+            this.subCut1.Q.value = 0.707;
+
+            this.subCut2 = ctx.createBiquadFilter();
+            this.subCut2.type = "highpass";
+            this.subCut2.frequency.value = 28;
+            this.subCut2.Q.value = 0.707;
+
+            this.bassBodyFilter = ctx.createBiquadFilter();
+            this.bassBodyFilter.type = "peaking";
+            this.bassBodyFilter.frequency.value = 58;
+            this.bassBodyFilter.Q.value = 1.1;
+
+            this.lowShelfFilter = ctx.createBiquadFilter();
+            this.lowShelfFilter.type = "lowshelf";
+            this.lowShelfFilter.frequency.value = 120;
+
+            this.aiMudCutFilter = ctx.createBiquadFilter();
+            this.aiMudCutFilter.type = "peaking";
+            this.aiMudCutFilter.frequency.value = 280;
+            this.aiMudCutFilter.Q.value = 1.4;
+            this.aiMudCutFilter.gain.value = 0.0;
+
+            this.vocalFilter = ctx.createBiquadFilter();
+            this.vocalFilter.type = "peaking";
+            this.vocalFilter.frequency.value = 2800;
+            this.vocalFilter.Q.value = 0.8;
+
+            this.deHarshFilter = ctx.createBiquadFilter();
+            this.deHarshFilter.type = "peaking";
+            this.deHarshFilter.frequency.value = 5200;
+            this.deHarshFilter.Q.value = 1.25;
+
+            this.deEsserFilter = ctx.createBiquadFilter();
+            this.deEsserFilter.type = "peaking";
+            this.deEsserFilter.frequency.value = 6500;
+            this.deEsserFilter.Q.value = 3.0;
+            this.deEsserFilter.gain.value = -1.2;
+
+            this.highShelfFilter = ctx.createBiquadFilter();
+            this.highShelfFilter.type = "highshelf";
+            this.highShelfFilter.frequency.value = 12000;
+
+            this.silkyAirFilter = ctx.createBiquadFilter();
+            this.silkyAirFilter.type = "highshelf";
+            this.silkyAirFilter.frequency.value = 14000;
+
+            this.aiUltraLowpass = ctx.createBiquadFilter();
+            this.aiUltraLowpass.type = "lowpass";
+            this.aiUltraLowpass.frequency.value = 22000;
+            this.aiUltraLowpass.Q.value = 0.707;
+
+            this.stereoSplitter = ctx.createChannelSplitter(2);
+            this.stereoMerger = ctx.createChannelMerger(2);
+
+            this.stereoLowLpL = ctx.createBiquadFilter();
+            this.stereoLowLpL.type = "lowpass";
+            this.stereoLowLpL.frequency.value = 250;
+            this.stereoLowLpL.Q.value = 0.707;
+
+            this.stereoLowLpR = ctx.createBiquadFilter();
+            this.stereoLowLpR.type = "lowpass";
+            this.stereoLowLpR.frequency.value = 250;
+            this.stereoLowLpR.Q.value = 0.707;
+
+            this.monoSumGain = ctx.createGain();
+            this.monoSumGain.gain.value = 0.5;
+
+            this.stereoHighHpL = ctx.createBiquadFilter();
+            this.stereoHighHpL.type = "highpass";
+            this.stereoHighHpL.frequency.value = 250;
+            this.stereoHighHpL.Q.value = 0.707;
+
+            this.stereoHighHpR = ctx.createBiquadFilter();
+            this.stereoHighHpR.type = "highpass";
+            this.stereoHighHpR.frequency.value = 250;
+            this.stereoHighHpR.Q.value = 0.707;
+
+            this.highMidGainL = ctx.createGain();
+            this.highMidGainR = ctx.createGain();
+            this.highSideGainL = ctx.createGain();
+            this.highSideGainR = ctx.createGain();
+
+            this.glueCompressor = ctx.createDynamicsCompressor();
+            this.glueCompressor.attack.value = 0.035;
+            this.glueCompressor.release.value = 0.085;
+            this.glueCompressor.knee.value = 14;
+
+            this.makeupGainNode = ctx.createGain();
+            this.makeupGainNode.gain.value = 1.0;
+
+            this.safetyLimiter = ctx.createDynamicsCompressor();
+            this.safetyLimiter.attack.value = 0.001;
+            this.safetyLimiter.release.value = 0.05;
+            this.safetyLimiter.knee.value = 0;
+            this.safetyLimiter.ratio.value = 20;
+
+            this.subCut1.connect(this.subCut2);
+            this.subCut2.connect(this.bassBodyFilter);
+            this.bassBodyFilter.connect(this.lowShelfFilter);
+            this.lowShelfFilter.connect(this.aiMudCutFilter);
+            this.aiMudCutFilter.connect(this.vocalFilter);
+            this.vocalFilter.connect(this.deHarshFilter);
+            this.deHarshFilter.connect(this.deEsserFilter);
+            this.deEsserFilter.connect(this.highShelfFilter);
+            this.highShelfFilter.connect(this.silkyAirFilter);
+            this.silkyAirFilter.connect(this.aiUltraLowpass);
+
+            this.aiUltraLowpass.connect(this.stereoSplitter);
+            this.stereoSplitter.connect(this.stereoLowLpL, 0);
+            this.stereoSplitter.connect(this.stereoLowLpR, 1);
+            this.stereoLowLpL.connect(this.monoSumGain);
+            this.stereoLowLpR.connect(this.monoSumGain);
+            this.monoSumGain.connect(this.stereoMerger, 0, 0);
+            this.monoSumGain.connect(this.stereoMerger, 0, 1);
+
+            this.stereoSplitter.connect(this.stereoHighHpL, 0);
+            this.stereoSplitter.connect(this.stereoHighHpR, 1);
+            this.stereoHighHpL.connect(this.highMidGainL);
+            this.stereoHighHpR.connect(this.highSideGainL);
+            this.stereoHighHpR.connect(this.highMidGainR);
+            this.stereoHighHpL.connect(this.highSideGainR);
+
+            this.highMidGainL.connect(this.stereoMerger, 0, 0);
+            this.highSideGainL.connect(this.stereoMerger, 0, 0);
+            this.highMidGainR.connect(this.stereoMerger, 0, 1);
+            this.highSideGainR.connect(this.stereoMerger, 0, 1);
+
+            this.stereoMerger.connect(this.glueCompressor);
+            this.glueCompressor.connect(this.makeupGainNode);
+            this.makeupGainNode.connect(this.safetyLimiter);
+            this.safetyLimiter.connect(this.wetGain);
+
+            this.graphInitialized = true;
+          }
+
+          this.updateDryTrimLevel();
+          this.updateParams(params, analysis);
+          this.applyBypassState();
+        }
+
+        updateParams(params, analysis) {
+          this.currentParams = params;
+          this.currentAnalysis = analysis;
+          if (!this.graphInitialized || !this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const isDynamic = analysis?.crestFactorDb ? analysis.crestFactorDb > 10.5 : false;
+          const isPre = analysis?.isPreMastered ?? false;
+          const bassAllowed = analysis ? analysis.dspAdaptations.bassBoostAllowed : true;
+          const lowEnergyPct = analysis?.spectralBalance?.lowEnergyPercent ?? 20;
+          const highEnergyPct = analysis?.spectralBalance?.highEnergyPercent ?? 20;
+
+          const bassGain =
+            !bassAllowed || lowEnergyPct > 28 || isPre || params.isMicroPolish
+              ? 0.0
+              : isDynamic
+              ? 0.8
+              : Math.max(0, Math.min(2.5, params.bassBodyGainDb));
+          this.bassBodyFilter.gain.setTargetAtTime(bassGain, now, 0.015);
+
+          const maxEqGain = params.isMicroPolish || isPre ? 1.0 : 3.0;
+          const lowShelfVal =
+            !bassAllowed || lowEnergyPct > 28 || isPre
+              ? Math.min(0.0, params.lowGainDb)
+              : Math.max(-maxEqGain, Math.min(maxEqGain, params.lowGainDb));
+          this.lowShelfFilter.gain.setTargetAtTime(lowShelfVal, now, 0.015);
+
+          const aiActive = Boolean(params.aiRescueMode);
+          this.aiMudCutFilter.gain.setTargetAtTime(aiActive ? -1.2 : 0.0, now, 0.015);
+          this.aiUltraLowpass.frequency.setTargetAtTime(aiActive ? 16000 : 22000, now, 0.015);
+
+          const vocalClarityBoost = lowEnergyPct >= 28 && highEnergyPct < 28 ? 0.6 : 0.0;
+          const baseVocal =
+            params.isMicroPolish ? 0.0 : Math.max(-1.0, Math.min(1.5, params.vocalPresenceDb));
+          this.vocalFilter.gain.setTargetAtTime(baseVocal + vocalClarityBoost, now, 0.015);
+
+          const hasFatigue = analysis?.earFatigueShield?.detected ?? false;
+          let effectiveDeHarsh = 0.0;
+          if (hasFatigue) {
+            effectiveDeHarsh = Math.max(-1.8, analysis?.earFatigueShield?.reductionDb ?? -0.8);
+            if (
+              analysis?.earFatigueShield?.frequencyHz &&
+              analysis.earFatigueShield.frequencyHz > 2500 &&
+              analysis.earFatigueShield.frequencyHz < 6500
+            ) {
+              this.deHarshFilter.frequency.setTargetAtTime(
+                analysis.earFatigueShield.frequencyHz,
+                now,
+                0.015
+              );
+            }
+          } else if (params.deHarshGainDb !== 0) {
+            effectiveDeHarsh = Math.max(-2.0, params.deHarshGainDb);
+          }
+          this.deHarshFilter.gain.setTargetAtTime(effectiveDeHarsh, now, 0.015);
+
+          const silkyPct = (params.silkyAirPercent ?? 55) / 100;
+          const highShelfDb =
+            params.highGainDb !== 0 ? params.highGainDb : highEnergyPct <= 28 || !hasFatigue ? 0.8 : 0.4;
+          const airDrive = Math.max(
+            0,
+            Math.min(1.0, silkyPct * 0.75 + Math.max(0, highShelfDb) * 0.25)
+          );
+          const deEsserGain = airDrive > 0.05 ? -(1.0 + airDrive * 1.0) : 0.0;
+          this.deEsserFilter.gain.setTargetAtTime(deEsserGain, now, 0.015);
+
+          this.highShelfFilter.gain.setTargetAtTime(highShelfDb, now, 0.015);
+          const silkyGain = analysis?.dspAdaptations?.silkyAirBypass ? 0.0 : silkyPct * 1.5;
+          this.silkyAirFilter.gain.setTargetAtTime(silkyGain, now, 0.015);
+
+          const phaseCorr = analysis?.stereoCorrelation ?? 1.0;
+          const rawWidth = params.stereoWidth ?? 1.08;
+          const safeWidth = phaseCorr < 0.35 ? Math.min(1.05, rawWidth) : rawWidth;
+          const sameCoef = 0.5 * (1 + safeWidth);
+          const crossCoef = 0.5 * (1 - safeWidth);
+          this.highMidGainL.gain.setTargetAtTime(sameCoef, now, 0.015);
+          this.highMidGainR.gain.setTargetAtTime(sameCoef, now, 0.015);
+          this.highSideGainL.gain.setTargetAtTime(crossCoef, now, 0.015);
+          this.highSideGainR.gain.setTargetAtTime(crossCoef, now, 0.015);
+
+          const compActive = !isDynamic && !isPre && !params.isMicroPolish && (params.compEnabled ?? true);
+          this.glueCompressor.threshold.setTargetAtTime(compActive ? -11 : 0, now, 0.015);
+          this.glueCompressor.ratio.setTargetAtTime(
+            compActive ? Math.min(1.25, Math.max(1.0, params.glueRatio || 1.25)) : 1.0,
+            now,
+            0.015
+          );
+
+          const currentLufs = analysis?.integratedLufs ?? -14.0;
+          const isLoudnessLocked =
+            params.smartLoudnessLock || (isPre && currentLufs >= -13.5 && currentLufs <= -7.0);
+          const baseGainDb = isLoudnessLocked
+            ? 0.0
+            : Math.max(0.0, Math.min(7.5, params.targetLufs - currentLufs));
+          const makeupLinear = Math.pow(10, baseGainDb / 20);
+          this.makeupGainNode.gain.setTargetAtTime(makeupLinear, now, 0.015);
+
+          this.safetyLimiter.threshold.setTargetAtTime(params.ceilingDb ?? -1.0, now, 0.015);
+        }
+
+        updateLiveFade(autoOutroFade, currentTime, duration) {
+          if (!this.liveFadeGain || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          if (!autoOutroFade || duration <= 2.5) {
+            this.liveFadeGain.gain.setTargetAtTime(1.0, now, 0.02);
+            return;
+          }
+
+          const fadeStart = duration - 2.5;
+          if (currentTime >= fadeStart) {
+            const progress = Math.min(1.0, Math.max(0, (currentTime - fadeStart) / 2.5));
+            const fadeGain = Math.pow(1 - progress, 2.2);
+            this.liveFadeGain.gain.setTargetAtTime(fadeGain, now, 0.02);
+          } else {
+            this.liveFadeGain.gain.setTargetAtTime(1.0, now, 0.02);
+          }
+        }
+
+        async play(offsetSeconds) {
+          if (!this.currentBuffer) return false;
+          const ctx = this.getAudioContext();
+          await ctx.resume();
+
+          if (!this.graphInitialized && this.currentParams) {
+            this.initGraph(this.currentParams, this.currentAnalysis);
+          }
+
+          this.stopSourcesOnly();
+
+          const startPos = offsetSeconds !== undefined ? offsetSeconds : this.pauseOffset;
+          const validStartPos = Math.max(0, Math.min(startPos, this.currentBuffer.duration));
+
+          const wetSrc = ctx.createBufferSource();
+          wetSrc.buffer = this.currentBuffer;
+          wetSrc.connect(this.subCut1);
+
+          const drySrc = ctx.createBufferSource();
+          drySrc.buffer = this.currentBuffer;
+          drySrc.connect(this.dryTrimGain);
+
+          wetSrc.onended = () => {
+            if (this.isPlaying && this.getCurrentTime() >= (this.currentBuffer?.duration || 0) - 0.1) {
+              this.isPlaying = false;
+              this.pauseOffset = 0;
+            }
+          };
+
+          const startAt = ctx.currentTime + 0.01;
+          wetSrc.start(startAt, validStartPos);
+          drySrc.start(startAt, validStartPos);
+
+          this.sourceNode = wetSrc;
+          this.drySourceNode = drySrc;
+          this.startTime = startAt - validStartPos;
+          this.pauseOffset = validStartPos;
+          this.isPlaying = true;
+          return true;
+        }
+
+        stopSourcesOnly() {
+          if (this.sourceNode) {
+            try {
+              this.sourceNode.stop();
+              this.sourceNode.disconnect();
+            } catch {}
+            this.sourceNode = null;
+          }
+          if (this.drySourceNode) {
+            try {
+              this.drySourceNode.stop();
+              this.drySourceNode.disconnect();
+            } catch {}
+            this.drySourceNode = null;
+          }
+        }
+
+        pause() {
+          if (!this.isPlaying) return;
+          this.pauseOffset = this.getCurrentTime();
+          this.stopSourcesOnly();
+          this.isPlaying = false;
+        }
+
+        stop() {
+          this.stopSourcesOnly();
+          this.isPlaying = false;
+          this.pauseOffset = 0;
+        }
+
+        seek(timeSeconds) {
+          const wasPlaying = this.isPlaying;
+          this.stopSourcesOnly();
+          const curDur = this.currentBuffer?.duration || 0;
+          this.pauseOffset = Math.max(0, Math.min(timeSeconds, curDur));
+          if (wasPlaying) {
+            this.play(this.pauseOffset);
+          }
+        }
+
+        setBypass(bypass) {
+          this.isBypass = bypass;
+          this.applyBypassState();
+        }
+
+        applyBypassState() {
+          if (!this.dryGain || !this.wetGain || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          if (this.isBypass) {
+            this.dryGain.gain.setTargetAtTime(1.0, now, 0.015);
+            this.wetGain.gain.setTargetAtTime(0.0, now, 0.015);
+          } else {
+            this.dryGain.gain.setTargetAtTime(0.0, now, 0.015);
+            this.wetGain.gain.setTargetAtTime(1.0, now, 0.015);
+          }
+        }
+
+        getCurrentTime() {
+          if (!this.currentBuffer) return 0;
+          if (!this.isPlaying || !this.ctx) return this.pauseOffset;
+          const elapsed = Math.max(0, this.ctx.currentTime - this.startTime);
+          return Math.min(elapsed, this.currentBuffer.duration);
+        }
+
+        getIsPlaying() {
+          return this.isPlaying;
+        }
+
+        static createSyntheticDemo(type) {
+          const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+          const tempCtx = new AudioCtxClass();
+          const sampleRate = tempCtx.sampleRate || 44100;
+          const duration = 12.0;
+          const totalSamples = Math.floor(sampleRate * duration);
+
+          const buffer = tempCtx.createBuffer(2, totalSamples, sampleRate);
+          const left = buffer.getChannelData(0);
+          const right = buffer.getChannelData(1);
+
+          const bpm = 124;
+          const beatSamples = (60 / bpm) * sampleRate;
+
+          for (let i = 0; i < totalSamples; i++) {
+            const t = i / sampleRate;
+            const beatProgress = (i % beatSamples) / beatSamples;
+
+            let kick = 0;
+            if (beatProgress < 0.25) {
+              const kickEnv = Math.exp(-beatProgress * 22);
+              const kickPitch = 50 + 110 * Math.exp(-beatProgress * 35);
+              kick = Math.sin(2 * Math.PI * kickPitch * t) * kickEnv * 0.9;
+            }
+
+            const beatIndex = Math.floor((i / beatSamples) % 4);
+            let snare = 0;
+            if (beatIndex === 1 || beatIndex === 3) {
+              if (beatProgress < 0.3) {
+                const snareEnv = Math.exp(-beatProgress * 18);
+                const noise = (Math.random() * 2 - 1) * 0.4;
+                const tone = Math.sin(2 * Math.PI * 180 * t) * 0.4;
+                snare = (noise + tone) * snareEnv * 0.7;
+              }
+            }
+
+            const sixteenth = (i % (beatSamples / 4)) / (beatSamples / 4);
+            let hat = 0;
+            if (sixteenth < 0.15) {
+              const hatEnv = Math.exp(-sixteenth * 35);
+              hat = (Math.random() * 2 - 1) * hatEnv * 0.25;
+            }
+
+            const bassNote = [55, 55, 65.4, 49][Math.floor((t * 2) % 4)];
+            const bassSaw = (2 * ((t * bassNote) % 1) - 1) * 0.3;
+            const bassSub = Math.sin(2 * Math.PI * (bassNote / 2) * t) * 0.35;
+            const bass = bassSaw + bassSub;
+
+            const chordFrequencies = [220, 261.63, 329.63, 440];
+            let padL = 0;
+            let padR = 0;
+            for (let c = 0; c < chordFrequencies.length; c++) {
+              const freq = chordFrequencies[c];
+              padL += Math.sin(2 * Math.PI * freq * t) * 0.05;
+              padR += Math.sin(2 * Math.PI * (freq * 1.004) * t) * 0.05;
+            }
+
+            let sampleL = kick + snare * 0.9 + hat * 0.8 + bass * 0.8 + padL;
+            let sampleR = kick + snare * 0.9 + hat * 1.1 + bass * 0.8 + padR;
+
+            if (type === "premastered") {
+              sampleL = Math.tanh(sampleL * 2.8) * 0.96;
+              sampleR = Math.tanh(sampleR * 2.8) * 0.96;
+            } else {
+              sampleL = sampleL * 0.45;
+              sampleR = sampleR * 0.45;
+            }
+
+            left[i] = sampleL;
+            right[i] = sampleR;
+          }
+
+          return buffer;
+        }
+
+        static applySmoothGlueCompressor(
+          buffer,
+          ratio = 1.25,
+          attackMs = 35,
+          releaseMs = 85,
+          thresholdLinear = 0.55,
+          smoothMs = 2
+        ) {
+          const sampleRate = buffer.sampleRate;
+          const numChannels = buffer.numberOfChannels;
+          const length = buffer.length;
+          const safeRatio = Math.min(1.25, Math.max(1.0, ratio));
+
+          const attackCoeff = Math.exp(-1 / ((attackMs / 1000) * sampleRate));
+          const releaseCoeff = Math.exp(-1 / ((releaseMs / 1000) * sampleRate));
+
+          const ch0 = buffer.getChannelData(0);
+          const ch1 = numChannels > 1 ? buffer.getChannelData(1) : ch0;
+
+          const fc = 260;
+          const w0 = (2 * Math.PI * fc) / sampleRate;
+          const cosw0 = Math.cos(w0);
+          const alpha = Math.sin(w0) / (2 * 0.707);
+
+          const b0 = (1 + cosw0) / 2;
+          const b1 = -(1 + cosw0);
+          const b2 = (1 + cosw0) / 2;
+          const a0 = 1 + alpha;
+          const a1 = -2 * cosw0;
+          const a2 = 1 - alpha;
+
+          const nb0 = b0 / a0;
+          const nb1 = b1 / a0;
+          const nb2 = b2 / a0;
+          const na1 = a1 / a0;
+          const na2 = a2 / a0;
+
+          const x1 = new Float32Array(numChannels);
+          const x2 = new Float32Array(numChannels);
+          const y1 = new Float32Array(numChannels);
+          const y2 = new Float32Array(numChannels);
+
+          const rawGain = new Float32Array(length);
+          let env = 0;
+
+          for (let i = 0; i < length; i++) {
+            let maxSidechainAmp = 0;
+
+            for (let c = 0; c < numChannels; c++) {
+              const input = buffer.getChannelData(c)[i];
+              const filtered =
+                nb0 * input + nb1 * x1[c] + nb2 * x2[c] - na1 * y1[c] - na2 * y2[c];
+
+              x2[c] = x1[c];
+              x1[c] = input;
+              y2[c] = y1[c];
+              y1[c] = filtered;
+
+              const absF = Math.abs(filtered);
+              if (absF > maxSidechainAmp) maxSidechainAmp = absF;
+            }
+
+            if (maxSidechainAmp > env) {
+              env = attackCoeff * env + (1 - attackCoeff) * maxSidechainAmp;
+            } else {
+              env = releaseCoeff * env + (1 - releaseCoeff) * maxSidechainAmp;
+            }
+
+            if (env > thresholdLinear) {
+              const compressed = thresholdLinear + (env - thresholdLinear) / safeRatio;
+              rawGain[i] = compressed / env;
+            } else {
+              rawGain[i] = 1.0;
+            }
+          }
+
+          const smoothSamples = Math.max(1, Math.floor((smoothMs / 1000) * sampleRate));
+          const smoothedGain = new Float32Array(length);
+          let runningSum = 0;
+
+          for (let i = 0; i < Math.min(smoothSamples, length); i++) {
+            runningSum += rawGain[i];
+          }
+          for (let i = 0; i < length; i++) {
+            const removeIdx = i - Math.floor(smoothSamples / 2);
+            const addIdx = i + Math.floor(smoothSamples / 2);
+
+            if (removeIdx >= 0) runningSum -= rawGain[removeIdx];
+            if (addIdx < length) runningSum += rawGain[addIdx];
+
+            const count = Math.min(length, addIdx + 1) - Math.max(0, removeIdx);
+            smoothedGain[i] = count > 0 ? runningSum / count : rawGain[i];
+          }
+
+          for (let i = 0; i < length; i++) {
+            const g = smoothedGain[i];
+            ch0[i] *= g;
+            if (numChannels > 1) ch1[i] *= g;
+          }
+
+          return buffer;
+        }
+
+        static applyTransparentLookaheadLimiter(buffer, targetPeakLinear = 0.89125) {
+          const sampleRate = buffer.sampleRate;
+          const numChannels = buffer.numberOfChannels;
+          const length = buffer.length;
+
+          const lookaheadSamples = Math.max(1, Math.floor(0.0015 * sampleRate));
+          const attackCoeff = Math.exp(-1 / (0.001 * sampleRate));
+          const releaseCoeff = Math.exp(-1 / (0.05 * sampleRate));
+
+          const ch0 = buffer.getChannelData(0);
+          const ch1 = numChannels > 1 ? buffer.getChannelData(1) : ch0;
+
+          const peakEnvelope = new Float32Array(length);
+          for (let i = 0; i < length; i++) {
+            let p = Math.abs(ch0[i]);
+            if (numChannels > 1) {
+              const p1 = Math.abs(ch1[i]);
+              if (p1 > p) p = p1;
+            }
+            peakEnvelope[i] = p;
+          }
+
+          let currentGain = 1.0;
+          for (let i = 0; i < length; i++) {
+            let futurePeak = peakEnvelope[i];
+            const endWin = Math.min(length - 1, i + lookaheadSamples);
+            for (let j = i + 1; j <= endWin; j += 2) {
+              if (peakEnvelope[j] > futurePeak) futurePeak = peakEnvelope[j];
+            }
+
+            const desiredGain = futurePeak > targetPeakLinear ? targetPeakLinear / futurePeak : 1.0;
+
+            if (desiredGain < currentGain) {
+              currentGain = attackCoeff * currentGain + (1 - attackCoeff) * desiredGain;
+            } else {
+              currentGain = releaseCoeff * currentGain + (1 - releaseCoeff) * desiredGain;
+            }
+
+            const outL = ch0[i] * currentGain;
+            ch0[i] =
+              Math.abs(outL) > targetPeakLinear
+                ? Math.sign(outL) * targetPeakLinear
+                : outL;
+
+            if (numChannels > 1) {
+              const outR = ch1[i] * currentGain;
+              ch1[i] =
+                Math.abs(outR) > targetPeakLinear
+                  ? Math.sign(outR) * targetPeakLinear
+                  : outR;
+            }
+          }
+
+          return buffer;
+        }
+
+        static computeQuickLufs(buffer) {
+          const numChannels = buffer.numberOfChannels;
+          const length = buffer.length;
+          let sumSq = 0;
+          const step = Math.max(1, Math.floor(length / 100000));
+          let count = 0;
+
+          for (let c = 0; c < numChannels; c++) {
+            const data = buffer.getChannelData(c);
+            for (let i = 0; i < length; i += step) {
+              sumSq += data[i] * data[i];
+              count++;
+            }
+          }
+
+          const meanSq = sumSq / (count || 1);
+          const lufs = -0.691 + 10 * Math.log10(Math.max(0.000000001, meanSq));
+          return Math.max(-65, Math.min(0, lufs));
+        }
+
+        static async renderSingleVariation(buffer, params, analysis) {
+          const sampleRate = buffer.sampleRate;
+          const numChannels = buffer.numberOfChannels;
+          const length = buffer.length;
+
+          const offlineCtx = new OfflineAudioContext(numChannels, length, sampleRate);
+          const source = offlineCtx.createBufferSource();
+          source.buffer = buffer;
+
+          const subCut1 = offlineCtx.createBiquadFilter();
+          subCut1.type = "highpass";
+          subCut1.frequency.value = 28;
+          subCut1.Q.value = 0.707;
+
+          const subCut2 = offlineCtx.createBiquadFilter();
+          subCut2.type = "highpass";
+          subCut2.frequency.value = 28;
+          subCut2.Q.value = 0.707;
+
+          const bassBody = offlineCtx.createBiquadFilter();
+          bassBody.type = "peaking";
+          bassBody.frequency.value = 58;
+          bassBody.Q.value = 1.1;
+
+          const isDynamic = analysis?.crestFactorDb ? analysis.crestFactorDb > 10.5 : false;
+          const isPre = analysis?.isPreMastered ?? false;
+          const bassAllowed = analysis ? analysis.dspAdaptations.bassBoostAllowed : true;
+          const lowEnergyPct = analysis?.spectralBalance?.lowEnergyPercent ?? 20;
+          const highEnergyPct = analysis?.spectralBalance?.highEnergyPercent ?? 20;
+
+          bassBody.gain.value =
+            !bassAllowed || lowEnergyPct > 28 || isPre || params.isMicroPolish
+              ? 0.0
+              : isDynamic
+              ? 0.8
+              : Math.max(0, Math.min(2.5, params.bassBodyGainDb));
+
+          const lowShelf = offlineCtx.createBiquadFilter();
+          lowShelf.type = "lowshelf";
+          lowShelf.frequency.value = 120;
+          const maxEqGain = params.isMicroPolish || isPre ? 1.0 : 3.0;
+          lowShelf.gain.value =
+            !bassAllowed || lowEnergyPct > 28 || isPre
+              ? Math.min(0.0, params.lowGainDb)
+              : Math.max(-maxEqGain, Math.min(maxEqGain, params.lowGainDb));
+
+          const aiActive = Boolean(params.aiRescueMode);
+          const aiMudCut = offlineCtx.createBiquadFilter();
+          aiMudCut.type = "peaking";
+          aiMudCut.frequency.value = 280;
+          aiMudCut.Q.value = 1.4;
+          aiMudCut.gain.value = aiActive ? -1.2 : 0.0;
+
+          const vocalClarityBoost = lowEnergyPct >= 28 && highEnergyPct < 28 ? 0.6 : 0.0;
+          const vocalPresence = offlineCtx.createBiquadFilter();
+          vocalPresence.type = "peaking";
+          vocalPresence.frequency.value = 2800;
+          vocalPresence.Q.value = 0.8;
+          const baseVocal =
+            params.isMicroPolish ? 0.0 : Math.max(-1.0, Math.min(1.5, params.vocalPresenceDb));
+          vocalPresence.gain.value = baseVocal + vocalClarityBoost;
+
+          const deHarsh = offlineCtx.createBiquadFilter();
+          deHarsh.type = "peaking";
+          deHarsh.frequency.value = 5200;
+          deHarsh.Q.value = 1.25;
+
+          const hasFatigue = analysis?.earFatigueShield?.detected ?? false;
+          let effectiveDeHarsh = 0.0;
+          if (hasFatigue) {
+            effectiveDeHarsh = Math.max(-1.8, analysis?.earFatigueShield?.reductionDb ?? -0.8);
+            if (
+              analysis?.earFatigueShield?.frequencyHz &&
+              analysis.earFatigueShield.frequencyHz > 2500 &&
+              analysis.earFatigueShield.frequencyHz < 6500
+            ) {
+              deHarsh.frequency.value = analysis.earFatigueShield.frequencyHz;
+            }
+          } else if (params.deHarshGainDb !== 0) {
+            effectiveDeHarsh = Math.max(-2.0, params.deHarshGainDb);
+          }
+          deHarsh.gain.value = effectiveDeHarsh;
+
+          const silkyPct = (params.silkyAirPercent ?? 55) / 100;
+          const highShelfDb =
+            params.highGainDb !== 0 ? params.highGainDb : highEnergyPct <= 28 || !hasFatigue ? 0.8 : 0.4;
+          const airDrive = Math.max(
+            0,
+            Math.min(1.0, silkyPct * 0.75 + Math.max(0, highShelfDb) * 0.25)
+          );
+          const deEsser = offlineCtx.createBiquadFilter();
+          deEsser.type = "peaking";
+          deEsser.frequency.value = 6500;
+          deEsser.Q.value = 3.0;
+          deEsser.gain.value = airDrive > 0.05 ? -(1.0 + airDrive * 1.0) : 0.0;
+
+          const highShelf = offlineCtx.createBiquadFilter();
+          highShelf.type = "highshelf";
+          highShelf.frequency.value = 12000;
+          highShelf.gain.value = highShelfDb;
+
+          const silkyShelf = offlineCtx.createBiquadFilter();
+          silkyShelf.type = "highshelf";
+          silkyShelf.frequency.value = 14000;
+          silkyShelf.gain.value = analysis?.dspAdaptations?.silkyAirBypass ? 0.0 : silkyPct * 1.5;
+
+          const aiUltraLowpass = offlineCtx.createBiquadFilter();
+          aiUltraLowpass.type = "lowpass";
+          aiUltraLowpass.frequency.value = aiActive ? 16000 : 22000;
+          aiUltraLowpass.Q.value = 0.707;
+
+          source.connect(subCut1);
+          subCut1.connect(subCut2);
+          subCut2.connect(bassBody);
+          bassBody.connect(lowShelf);
+          lowShelf.connect(aiMudCut);
+          aiMudCut.connect(vocalPresence);
+          vocalPresence.connect(deHarsh);
+          deHarsh.connect(deEsser);
+          deEsser.connect(highShelf);
+          highShelf.connect(silkyShelf);
+          silkyShelf.connect(aiUltraLowpass);
+          aiUltraLowpass.connect(offlineCtx.destination);
+
+          source.start(0);
+          const renderedBuffer = await offlineCtx.startRendering();
+
+          if (numChannels >= 2) {
+            const left = renderedBuffer.getChannelData(0);
+            const right = renderedBuffer.getChannelData(1);
+            const phaseCorr = analysis?.stereoCorrelation ?? 1.0;
+            const rawWidth = params.stereoWidth ?? 1.08;
+            const width = phaseCorr < 0.35 ? Math.min(1.05, rawWidth) : rawWidth;
+
+            const fc = 250;
+            const w0 = (2 * Math.PI * fc) / sampleRate;
+            const cosw0 = Math.cos(w0);
+            const alpha = Math.sin(w0) / (2 * 0.707);
+            const a0 = 1 + alpha;
+            const a1 = (-2 * cosw0) / a0;
+            const a2 = (1 - alpha) / a0;
+
+            const lpB0 = ((1 - cosw0) / 2) / a0;
+            const lpB1 = (1 - cosw0) / a0;
+            const lpB2 = ((1 - cosw0) / 2) / a0;
+
+            const hpB0 = ((1 + cosw0) / 2) / a0;
+            const hpB1 = -(1 + cosw0) / a0;
+            const hpB2 = ((1 + cosw0) / 2) / a0;
+
+            const lowL = applyBiquadFilter(left, lpB0, lpB1, lpB2, a1, a2);
+            const lowR = applyBiquadFilter(right, lpB0, lpB1, lpB2, a1, a2);
+            const highL = applyBiquadFilter(left, hpB0, hpB1, hpB2, a1, a2);
+            const highR = applyBiquadFilter(right, hpB0, hpB1, hpB2, a1, a2);
+
+            for (let i = 0; i < length; i++) {
+              const monoLow = 0.5 * (lowL[i] + lowR[i]);
+              const highMid = 0.5 * (highL[i] + highR[i]);
+              const highSide = 0.5 * (highL[i] - highR[i]) * width;
+              left[i] = monoLow + highMid + highSide;
+              right[i] = monoLow + highMid - highSide;
+            }
+          }
+
+          if (!isDynamic && !isPre && !params.isMicroPolish && (params.compEnabled ?? true)) {
+            MasteringEngine.applySmoothGlueCompressor(
+              renderedBuffer,
+              Math.min(1.25, params.glueRatio || 1.25),
+              35,
+              85,
+              0.55,
+              2
+            );
+          }
+
+          const currentLufs =
+            analysis?.integratedLufs ?? MasteringEngine.computeQuickLufs(renderedBuffer);
+          const isLoudnessLocked =
+            params.smartLoudnessLock || (isPre && currentLufs >= -13.5 && currentLufs <= -7.0);
+
+          const baseGainDb = isLoudnessLocked
+            ? 0.0
+            : Math.max(0.0, Math.min(7.5, params.targetLufs - currentLufs));
+
+          if (baseGainDb !== 0.0) {
+            const gainMult = Math.pow(10, baseGainDb / 20);
+            for (let c = 0; c < numChannels; c++) {
+              const data = renderedBuffer.getChannelData(c);
+              for (let i = 0; i < length; i++) {
+                data[i] *= gainMult;
+              }
+            }
+          }
+
+          const ceilingLinear = Math.pow(10, (params.ceilingDb ?? -1.0) / 20);
+          MasteringEngine.applyTransparentLookaheadLimiter(renderedBuffer, ceilingLinear);
+
+          if (params.autoOutroFade) {
+            MasteringEngine.applyAutoOutroFade(renderedBuffer, 2.5);
+          }
+          MasteringEngine.removeDcOffset(renderedBuffer);
+
+          const finalLufs = MasteringEngine.computeQuickLufs(renderedBuffer);
+          MasteringEngine.lastMasterMetrics = {
+            lufs: Number(finalLufs.toFixed(1)),
+            truePeak: Number((params.ceilingDb ?? -1.0).toFixed(1)),
+          };
+
+          return renderedBuffer;
+        }
+
+        static async renderMasterWav(buffer, params, analysis) {
+          const renderedBuffer = await MasteringEngine.renderSingleVariation(buffer, params, analysis);
+          return MasteringEngine.audioBufferToWavBlob(renderedBuffer);
+        }
+
+        static async renderMasterFlac(buffer, params, analysis) {
+          const renderedBuffer = await MasteringEngine.renderSingleVariation(buffer, params, analysis);
+          await new Promise((r) => setTimeout(r, 20));
+          return audioBufferToFlacBlob(renderedBuffer);
+        }
+
+        static applyAutoOutroFade(buffer, durationSeconds = 2.5) {
+          const sampleRate = buffer.sampleRate;
+          const numChannels = buffer.numberOfChannels;
+          const length = buffer.length;
+          const fadeSamples = Math.min(length, Math.floor(sampleRate * durationSeconds));
+          const startSample = length - fadeSamples;
+
+          for (let c = 0; c < numChannels; c++) {
+            const data = buffer.getChannelData(c);
+            for (let i = 0; i < fadeSamples; i++) {
+              const progress = i / fadeSamples;
+              const gain = Math.pow(1 - progress, 2.2);
+              data[startSample + i] *= gain;
+            }
+          }
+          return buffer;
+        }
+
+        static removeDcOffset(buffer) {
+          const numChannels = buffer.numberOfChannels;
+          const length = buffer.length;
+
+          for (let c = 0; c < numChannels; c++) {
+            const data = buffer.getChannelData(c);
+            let sum = 0;
+            for (let i = 0; i < length; i++) {
+              sum += data[i];
+            }
+            const mean = sum / (length || 1);
+            if (Math.abs(mean) > 1e-9) {
+              for (let i = 0; i < length; i++) {
+                data[i] -= mean;
+              }
+            }
+          }
+          return buffer;
+        }
+
+        static audioBufferToWavBlob(buffer) {
+          const numChannels = buffer.numberOfChannels;
+          const sampleRate = buffer.sampleRate;
+          const length = buffer.length;
+          const bytesPerSample = 3;
+          const blockAlign = numChannels * bytesPerSample;
+          const byteRate = sampleRate * blockAlign;
+          const dataSize = length * blockAlign;
+          const headerSize = 44;
+          const totalSize = headerSize + dataSize;
+
+          const arrayBuffer = new ArrayBuffer(totalSize);
+          const view = new DataView(arrayBuffer);
+
+          this.writeString(view, 0, "RIFF");
+          view.setUint32(4, totalSize - 8, true);
+          this.writeString(view, 8, "WAVE");
+
+          this.writeString(view, 12, "fmt ");
+          view.setUint32(16, 16, true);
+          view.setUint16(20, 1, true);
+          view.setUint16(22, numChannels, true);
+          view.setUint32(24, sampleRate, true);
+          view.setUint32(28, byteRate, true);
+          view.setUint16(32, blockAlign, true);
+          view.setUint16(34, 24, true);
+
+          this.writeString(view, 36, "data");
+          view.setUint32(40, dataSize, true);
+
+          const channels = [];
+          for (let c = 0; c < numChannels; c++) {
+            channels.push(buffer.getChannelData(c));
+          }
+
+          let offset = 44;
+          for (let i = 0; i < length; i++) {
+            for (let c = 0; c < numChannels; c++) {
+              let sample = channels[c][i];
+              sample = Math.max(-1.0, Math.min(1.0, sample));
+              const intSample =
+                sample < 0 ? Math.round(sample * 8388608) : Math.round(sample * 8388607);
+              const clampedInt = Math.max(-8388608, Math.min(8388607, intSample));
+
+              view.setUint8(offset, clampedInt & 0xff);
+              view.setUint8(offset + 1, (clampedInt >> 8) & 0xff);
+              view.setUint8(offset + 2, (clampedInt >> 16) & 0xff);
+              offset += 3;
+            }
+          }
+
+          return new Blob([arrayBuffer], { type: "audio/wav" });
+        }
+
+        static writeString(view, offset, string) {
+          for (let i = 0; i < string.length; i++) {
+            view.setUint8(offset + i, string.charCodeAt(i));
+          }
+        }
+      }
+
+      MasteringEngine.lastMasterMetrics = {
+        lufs: -14.0,
+        truePeak: -1.0,
+      };
+
+      // ============================================================================
+      // 6. MAIN APPLICATION COMPONENT (Ares Master Pro)
+      // ============================================================================
+      function App() {
+        const engineRef = useRef(null);
+        const [isPlaying, setIsPlaying] = useState(false);
+        const [isBypass, setIsBypass] = useState(false);
+        const [selectedPresetId, setSelectedPresetId] = useState("streaming_neutral_trans");
+        const [fileName, setFileName] = useState("Mezcla Dinámica Cruda");
+        const [analysis, setAnalysis] = useState(null);
+        const [isAnalyzing, setIsAnalyzing] = useState(false);
+        const [isDragging, setIsDragging] = useState(false);
+        const [isExporting, setIsExporting] = useState(false);
+        const [exportingFormat, setExportingFormat] = useState(null);
+        const [autoMasterApplied, setAutoMasterApplied] = useState(false);
+        const [bassMonoHz, setBassMonoHz] = useState(250);
+        const [autoOutroFade, setAutoOutroFade] = useState(true);
+        const [stereoWidth, setStereoWidth] = useState(1.08);
+        const [aiRescueMode, setAiRescueMode] = useState(false);
+
+        const [measuredMasterLufs, setMeasuredMasterLufs] = useState(null);
+        const [measuredMasterTp, setMeasuredMasterTp] = useState(null);
+
+        const [isMasteringScan, setIsMasteringScan] = useState(false);
+        const [scanStepText, setScanStepText] = useState("");
+        const [scanProgress, setScanProgress] = useState(0);
+
+        const [currentTime, setCurrentTime] = useState(0);
+        const [duration, setDuration] = useState(12);
+        const currentTimeRef = useRef(0);
+        const durationRef = useRef(12);
+        const isDraggingPlayhead = useRef(false);
+
+        const [lowGain, setLowGain] = useState(0.0);
+        const [bassBodyGain, setBassBodyGain] = useState(0.0);
+        const [vocalPresence, setVocalPresence] = useState(0.0);
+        const [deHarshManual, setDeHarshManual] = useState(0.0);
+        const [highGain, setHighGain] = useState(0.0);
+        const [silkyAir, setSilkyAir] = useState(55);
+        const [glueRatio, setGlueRatio] = useState(1.25);
+        const [ceiling, setCeiling] = useState(-1.0);
+
+        const visualDspRef = useRef({
+          isBypass: false,
+          isLoudnessLocked: false,
+          targetLufs: -14.0,
+          rawInputLufs: -18.5,
+          bassBodyGain: 0.0,
+          lowGain: 0.0,
+          vocalPresence: 0.0,
+          deHarshManual: 0.0,
+          highGain: 0.0,
+          silkyAir: 55,
+          glueRatio: 1.25,
+          ceiling: -1.0,
+          autoOutroFade: true,
+          aiRescueMode: false,
+          fatigueReductionDb: 0.0,
+        });
+
+        const isMicroPolish = analysis?.isPreMastered ?? false;
+        const isLoudnessLocked =
+          isMicroPolish &&
+          (analysis?.integratedLufs ?? -14) >= -13.5 &&
+          (analysis?.integratedLufs ?? -14) <= -7.0;
+        const maxEqRange = isMicroPolish ? 1.0 : 1.5;
+
+        useEffect(() => {
+          const presetObj =
+            GENRE_PRESETS.find((p) => p.id === selectedPresetId) || GENRE_PRESETS[2];
+          visualDspRef.current = {
+            isBypass,
+            isLoudnessLocked,
+            targetLufs: presetObj.targetLufs,
+            rawInputLufs: analysis?.integratedLufs ?? -18.5,
+            bassBodyGain,
+            lowGain,
+            vocalPresence,
+            deHarshManual,
+            highGain,
+            silkyAir,
+            glueRatio,
+            ceiling,
+            autoOutroFade,
+            aiRescueMode,
+            fatigueReductionDb: analysis?.earFatigueShield?.detected
+              ? analysis.earFatigueShield.reductionDb
+              : 0.0,
+          };
+        }, [
+          isBypass,
+          isLoudnessLocked,
+          selectedPresetId,
+          analysis?.integratedLufs,
+          analysis?.earFatigueShield?.detected,
+          analysis?.earFatigueShield?.reductionDb,
+          lowGain,
+          bassBodyGain,
+          vocalPresence,
+          deHarshManual,
+          highGain,
+          silkyAir,
+          glueRatio,
+          ceiling,
+          autoOutroFade,
+          aiRescueMode,
+        ]);
+
+        useEffect(() => {
+          const handleFirstTouch = () => {
+            if (engineRef.current) {
+              engineRef.current.unlockMobileAudio();
+            }
+            window.removeEventListener("touchstart", handleFirstTouch);
+            window.removeEventListener("click", handleFirstTouch);
+          };
+
+          window.addEventListener("touchstart", handleFirstTouch, { passive: true });
+          window.addEventListener("click", handleFirstTouch, { passive: true });
+
+          return () => {
+            window.removeEventListener("touchstart", handleFirstTouch);
+            window.removeEventListener("click", handleFirstTouch);
+          };
+        }, []);
+
+        const peaksRef = useRef([]);
+        const staticSpectrumRef = useRef(new Float32Array(64));
+        const dragCounterRef = useRef(0);
+        const waveformCanvasRef = useRef(null);
+        const spectrumCanvasRef = useRef(null);
+        const fileInputRef = useRef(null);
+        const animFrameRef = useRef(null);
+
+        const computePeaks = (buffer) => {
+          const numBars = 140;
+          const channelData = buffer.getChannelData(0);
+          const step = Math.floor(channelData.length / numBars);
+          const peaks = [];
+
+          for (let i = 0; i < numBars; i++) {
+            let max = 0;
+            const start = i * step;
+            const end = Math.min(start + step, channelData.length);
+            for (let j = start; j < end; j += 4) {
+              const val = Math.abs(channelData[j]);
+              if (val > max) max = val;
+            }
+            peaks.push(Math.max(0.08, Math.min(1.0, max)));
+          }
+          peaksRef.current = peaks;
+
+          const numBins = 64;
+          const profile = new Float32Array(numBins);
+          const sr = buffer.sampleRate || 44100;
+          const windowSize = 1024;
+          const numHops = 10;
+          const maxStart = Math.max(0, channelData.length - windowSize);
+
+          for (let b = 0; b < numBins; b++) {
+            const frac = b / (numBins - 1);
+            const freq = 20 * Math.pow(1000, frac);
+            if (freq >= sr * 0.48) {
+              profile[b] = 0.06;
+              continue;
+            }
+            const omega = (2 * Math.PI * freq) / sr;
+            const coeff = 2 * Math.cos(omega);
+            let magSum = 0;
+
+            for (let h = 0; h < numHops; h++) {
+              const startIdx = Math.floor((h / numHops) * maxStart);
+              let q1 = 0;
+              let q2 = 0;
+              for (let n = 0; n < windowSize; n += 2) {
+                const sample = channelData[startIdx + n] || 0;
+                const q0 = coeff * q1 - q2 + sample;
+                q2 = q1;
+                q1 = q0;
+              }
+              const power = Math.max(0, q1 * q1 + q2 * q2 - q1 * q2 * coeff);
+              magSum += Math.sqrt(power) / (windowSize * 0.25);
+            }
+
+            const avgMag = magSum / numHops;
+            const tilt = 1 + frac * 1.35;
+            const dbLike = 20 * Math.log10(Math.max(0.0001, avgMag * tilt));
+            const normalized = Math.max(0.1, Math.min(0.86, (dbLike + 46) / 48));
+            profile[b] = normalized;
+          }
+          staticSpectrumRef.current = profile;
+        };
+
+        const currentPreset =
+          GENRE_PRESETS.find((p) => p.id === selectedPresetId) || GENRE_PRESETS[2];
+
+        const applyGenrePreset = useCallback((preset, currentAna) => {
+          const isDynamic =
+            currentAna?.isDynamicMix ||
+            (currentAna?.crestFactorDb ? currentAna.crestFactorDb > 10.5 : false);
+          const isMicro = currentAna?.isPreMastered || false;
+          const needsAir = currentAna?.dspAdaptations.needsAirOnly || false;
+          const isAiPreset =
+            preset.id === "ai_audio_rescue_club" || preset.id === "ai_clean_streaming_pro";
+
+          setAiRescueMode(isAiPreset || Boolean(currentAna?.isAIGenerated));
+
+          if (isDynamic) {
+            const bassAllowed = currentAna ? currentAna.dspAdaptations.bassBoostAllowed : true;
+            setLowGain(0.0);
+            setBassBodyGain(bassAllowed ? 0.8 : 0.0);
+            setVocalPresence(0.0);
+            setDeHarshManual(-0.8);
+            setHighGain(1.2);
+            setSilkyAir(35);
+            setGlueRatio(1.0);
+            setCeiling(-1.0);
+            setBassMonoHz(250);
+            setStereoWidth(1.08);
+          } else if (isMicro) {
+            if (needsAir) {
+              setLowGain(0.0);
+              setBassBodyGain(0.0);
+              setVocalPresence(0.0);
+              setDeHarshManual(0.0);
+              setHighGain(currentAna?.dspAdaptations.airBoostDb ?? 1.0);
+              setSilkyAir(currentAna?.dspAdaptations.silkyAirAutoPercent ?? 45);
+            } else {
+              setLowGain(0.0);
+              setBassBodyGain(0.0);
+              setVocalPresence(0.0);
+              setDeHarshManual(0.0);
+              setHighGain(0.0);
+              setSilkyAir(0);
+            }
+            setGlueRatio(1.0);
+            setCeiling(-1.0);
+          } else {
+            const bassAllowed = currentAna ? currentAna.dspAdaptations.bassBoostAllowed : true;
+            const newBass = !bassAllowed ? 0.0 : Math.max(0, Math.min(1.5, preset.bassGainDb));
+            const newVocal = preset.vocalGainDb * (currentAna?.dspAdaptations.vocalScaleFactor ?? 1.0);
+            const newDeHarsh =
+              currentAna && currentAna.dspAdaptations.deHarshActive
+                ? Math.min(preset.deHarshGainDb, -1.5)
+                : preset.deHarshGainDb;
+            const newHigh = Math.max(-1.5, Math.min(1.5, preset.airGainDb));
+
+            setLowGain(0.0);
+            setBassBodyGain(newBass);
+            setVocalPresence(newVocal);
+            setDeHarshManual(newDeHarsh);
+            setHighGain(newHigh);
+            setGlueRatio(Math.min(1.25, preset.compRatio));
+            setCeiling(preset.ceilingDb);
+            setStereoWidth(preset.stereoWidth || 1.08);
+          }
+          setSelectedPresetId(preset.id);
+        }, []);
+
+        const updateEngineParams = useCallback(() => {
+          if (!engineRef.current) return;
+          const isMicro = analysis?.isPreMastered || false;
+          const isLoudnessLocked =
+            isMicro &&
+            (analysis?.integratedLufs ?? -14) >= -13.5 &&
+            (analysis?.integratedLufs ?? -14) <= -7.0;
+          const effectiveTargetLufs = isLoudnessLocked
+            ? analysis?.integratedLufs ?? currentPreset.targetLufs
+            : currentPreset.targetLufs;
+
+          const params = {
+            lowGainDb: lowGain,
+            midGainDb: 0.0,
+            highGainDb: highGain,
+            bassBodyGainDb: isMicro ? 0.0 : bassBodyGain,
+            vocalPresenceDb: vocalPresence,
+            deHarshGainDb: deHarshManual,
+            deHarshFreqHz: analysis?.earFatigueShield.frequencyHz || currentPreset.deHarshFreq,
+            glueRatio: isMicro ? 1.0 : Math.min(1.25, glueRatio),
+            glueThresholdDb: isMicro ? 0 : currentPreset.compThresholdDb,
+            glueAttackMs: 35,
+            glueReleaseMs: 85,
+            glueKneeDb: currentPreset.compKneeDb,
+            compEnabled: !isMicro && currentPreset.compEnabled,
+            softClipDrive: currentPreset.softClipDrive,
+            stereoWidth,
+            bassMonoHz,
+            autoOutroFade,
+            aiRescueMode,
+            silkyAirPercent: silkyAir,
+            targetLufs: effectiveTargetLufs,
+            ceilingDb: ceiling,
+            isMicroPolish: isMicro,
+            smartLoudnessLock: isLoudnessLocked,
+          };
+
+          engineRef.current.updateParams(params, analysis);
+        }, [
+          currentPreset,
+          lowGain,
+          highGain,
+          bassBodyGain,
+          vocalPresence,
+          deHarshManual,
+          silkyAir,
+          glueRatio,
+          ceiling,
+          analysis,
+          stereoWidth,
+          bassMonoHz,
+          autoOutroFade,
+          aiRescueMode,
+        ]);
+
+        useEffect(() => {
+          updateEngineParams();
+        }, [updateEngineParams]);
+
+        useEffect(() => {
+          const settings = {
+            selectedPresetId,
+            fileName,
+            lowGain,
+            bassBodyGain,
+            vocalPresence,
+            deHarshManual,
+            highGain,
+            silkyAir,
+            ceiling,
+            glueRatio,
+            stereoWidth,
+            bassMonoHz,
+            autoOutroFade,
+            aiRescueMode,
+            currentTime: currentTimeRef.current,
+            isBypass,
+            autoMasterApplied,
+          };
+          saveSettingsToStorage(settings);
+        }, [
+          selectedPresetId,
+          fileName,
+          lowGain,
+          bassBodyGain,
+          vocalPresence,
+          deHarshManual,
+          highGain,
+          silkyAir,
+          ceiling,
+          glueRatio,
+          stereoWidth,
+          bassMonoHz,
+          autoOutroFade,
+          aiRescueMode,
+          isBypass,
+          autoMasterApplied,
+        ]);
+
+        const loadDemo = (type) => {
+          if (!engineRef.current) return;
+          setIsAnalyzing(true);
+          engineRef.current.stop();
+          setIsPlaying(false);
+          setAutoMasterApplied(false);
+
+          setTimeout(() => {
+            const buffer = MasteringEngine.createSyntheticDemo(type);
+            const ana = analyzeAudioBuffer(buffer);
+            setAnalysis(ana);
+            setDuration(buffer.duration);
+            durationRef.current = buffer.duration;
+            setCurrentTime(0);
+            currentTimeRef.current = 0;
+
+            computePeaks(buffer);
+
+            if (type === "premastered") {
+              setFileName("Pista_PreMaster_Estudio.wav");
+            } else {
+              setFileName("Mezcla_Cruda_Estudio.wav");
+            }
+
+            setAutoOutroFade(Boolean(ana.abruptEndingDetected));
+            setAiRescueMode(Boolean(ana.isAIGenerated));
+            applyGenrePreset(currentPreset, ana);
+            setSilkyAir(ana.dspAdaptations.silkyAirAutoPercent);
+
+            const isMicro = ana.isPreMastered;
+            const isLoudnessLocked =
+              isMicro && ana.integratedLufs >= -13.5 && ana.integratedLufs <= -7.0;
+            const effectiveTargetLufs = isLoudnessLocked
+              ? ana.integratedLufs
+              : currentPreset.targetLufs;
+
+            const params = {
+              lowGainDb: 0.0,
+              midGainDb: 0.0,
+              highGainDb: isMicro ? ana.dspAdaptations.airBoostDb ?? 0.0 : currentPreset.airGainDb,
+              bassBodyGainDb:
+                ana.dspAdaptations.bassBoostAllowed && !isMicro ? currentPreset.bassGainDb : 0.0,
+              vocalPresenceDb: isMicro ? 0.0 : currentPreset.vocalGainDb,
+              deHarshGainDb: isMicro ? 0.0 : currentPreset.deHarshGainDb,
+              deHarshFreqHz: ana.earFatigueShield.frequencyHz || currentPreset.deHarshFreq,
+              glueRatio: isMicro ? 1.0 : Math.min(1.25, currentPreset.compRatio),
+              glueThresholdDb: isMicro ? 0 : currentPreset.compThresholdDb,
+              glueAttackMs: 35,
+              glueReleaseMs: 85,
+              glueKneeDb: currentPreset.compKneeDb,
+              compEnabled: !isMicro && currentPreset.compEnabled,
+              softClipDrive: currentPreset.softClipDrive,
+              stereoWidth,
+              bassMonoHz,
+              autoOutroFade: Boolean(ana.abruptEndingDetected),
+              aiRescueMode: Boolean(ana.isAIGenerated),
+              silkyAirPercent: ana.dspAdaptations.silkyAirAutoPercent,
+              targetLufs: effectiveTargetLufs,
+              ceilingDb: currentPreset.ceilingDb,
+              isMicroPolish: isMicro,
+              smartLoudnessLock: isLoudnessLocked,
+            };
+
+            engineRef.current?.setBuffer(buffer);
+            engineRef.current?.initGraph(params, ana);
+            setIsAnalyzing(false);
+          }, 120);
+        };
+
+        useEffect(() => {
+          const engine = new MasteringEngine();
+          engineRef.current = engine;
+
+          const initPersistentSession = async () => {
+            const savedSettings = loadSettingsFromStorage();
+            if (savedSettings) {
+              if (savedSettings.selectedPresetId) setSelectedPresetId(savedSettings.selectedPresetId);
+              if (savedSettings.fileName) setFileName(savedSettings.fileName);
+              if (typeof savedSettings.lowGain === "number") setLowGain(savedSettings.lowGain);
+              if (typeof savedSettings.bassBodyGain === "number")
+                setBassBodyGain(savedSettings.bassBodyGain);
+              if (typeof savedSettings.vocalPresence === "number")
+                setVocalPresence(savedSettings.vocalPresence);
+              if (typeof savedSettings.deHarshManual === "number")
+                setDeHarshManual(savedSettings.deHarshManual);
+              if (typeof savedSettings.highGain === "number") setHighGain(savedSettings.highGain);
+              if (typeof savedSettings.silkyAir === "number") setSilkyAir(savedSettings.silkyAir);
+              if (typeof savedSettings.ceiling === "number") setCeiling(savedSettings.ceiling);
+              if (typeof savedSettings.glueRatio === "number") setGlueRatio(savedSettings.glueRatio);
+              if (typeof savedSettings.stereoWidth === "number")
+                setStereoWidth(savedSettings.stereoWidth);
+              if (typeof savedSettings.bassMonoHz === "number") setBassMonoHz(savedSettings.bassMonoHz);
+              if (typeof savedSettings.autoOutroFade === "boolean")
+                setAutoOutroFade(savedSettings.autoOutroFade);
+              if (typeof savedSettings.aiRescueMode === "boolean")
+                setAiRescueMode(savedSettings.aiRescueMode);
+              if (typeof savedSettings.isBypass === "boolean") setIsBypass(savedSettings.isBypass);
+              if (typeof savedSettings.autoMasterApplied === "boolean")
+                setAutoMasterApplied(savedSettings.autoMasterApplied);
+            }
+
+            setIsAnalyzing(true);
+            try {
+              const savedAudio = await getAudioFromDB("last_track");
+              if (savedAudio && savedAudio.data) {
+                const ctx = engine.getAudioContext();
+                const audioBuffer = await ctx.decodeAudioData(savedAudio.data.slice(0));
+                const ana = analyzeAudioBuffer(audioBuffer);
+
+                setAnalysis(ana);
+                setDuration(audioBuffer.duration);
+                durationRef.current = audioBuffer.duration;
+                setFileName(savedAudio.fileName);
+
+                computePeaks(audioBuffer);
+
+                const preset =
+                  GENRE_PRESETS.find(
+                    (p) => p.id === (savedSettings?.selectedPresetId || "streaming_neutral_trans")
+                  ) || GENRE_PRESETS[2];
+                const isMicro = ana.isPreMastered;
+                const isLoudnessLocked =
+                  isMicro && ana.integratedLufs >= -13.5 && ana.integratedLufs <= -7.0;
+                const effectiveTargetLufs = isLoudnessLocked ? ana.integratedLufs : preset.targetLufs;
+
+                const resolvedAutoFade =
+                  typeof savedSettings?.autoOutroFade === "boolean"
+                    ? savedSettings.autoOutroFade
+                    : Boolean(ana.abruptEndingDetected);
+                const resolvedAiRescue =
+                  typeof savedSettings?.aiRescueMode === "boolean"
+                    ? savedSettings.aiRescueMode
+                    : Boolean(ana.isAIGenerated);
+
+                const params = {
+                  lowGainDb: savedSettings?.lowGain ?? 0.0,
+                  midGainDb: 0.0,
+                  highGainDb: savedSettings?.highGain ?? 0.0,
+                  bassBodyGainDb: isMicro ? 0.0 : savedSettings?.bassBodyGain ?? 0.0,
+                  vocalPresenceDb: savedSettings?.vocalPresence ?? 0.0,
+                  deHarshGainDb: savedSettings?.deHarshManual ?? 0.0,
+                  deHarshFreqHz: ana.earFatigueShield.frequencyHz || preset.deHarshFreq,
+                  glueRatio: Math.min(1.25, savedSettings?.glueRatio ?? 1.25),
+                  glueThresholdDb: preset.compThresholdDb,
+                  glueAttackMs: 35,
+                  glueReleaseMs: 85,
+                  glueKneeDb: preset.compKneeDb,
+                  compEnabled: !isMicro && preset.compEnabled,
+                  softClipDrive: preset.softClipDrive,
+                  stereoWidth: savedSettings?.stereoWidth ?? 1.08,
+                  bassMonoHz: savedSettings?.bassMonoHz ?? 250,
+                  autoOutroFade: resolvedAutoFade,
+                  aiRescueMode: resolvedAiRescue,
+                  silkyAirPercent: savedSettings?.silkyAir ?? 55,
+                  targetLufs: effectiveTargetLufs,
+                  ceilingDb: savedSettings?.ceiling ?? -1.0,
+                  isMicroPolish: isMicro,
+                  smartLoudnessLock: isLoudnessLocked,
+                };
+
+                engine.setBuffer(audioBuffer);
+                engine.initGraph(params, ana);
+
+                if (savedSettings?.currentTime && savedSettings.currentTime > 0) {
+                  const restoredTime = Math.min(audioBuffer.duration, savedSettings.currentTime);
+                  setCurrentTime(restoredTime);
+                  currentTimeRef.current = restoredTime;
+                  engine.seek(restoredTime);
+                }
+              } else {
+                loadDemo("dynamic");
+              }
+            } catch (err) {
+              console.warn("Error restaurando pista desde IndexedDB:", err);
+              loadDemo("dynamic");
+            } finally {
+              setIsAnalyzing(false);
+            }
+          };
+
+          initPersistentSession();
+
+          return () => {
+            engine.stop();
+            if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+          };
+        }, []);
+
+        const loadAudioFile = async (file) => {
+          if (!file || !engineRef.current) return;
+
+          setIsAnalyzing(true);
+          engineRef.current.stop();
+          setIsPlaying(false);
+          setAutoMasterApplied(false);
+          setFileName(file.name);
+
+          try {
+            const arrayBuffer = await file.arrayBuffer();
+
+            saveAudioToDB("last_track", arrayBuffer.slice(0), file.name).catch((e) =>
+              console.warn("IndexedDB background save warning:", e)
+            );
+
+            const ctx = engineRef.current.getAudioContext();
+            if (ctx.state === "suspended") {
+              await ctx.resume();
+            }
+
+            const audioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
+            const ana = analyzeAudioBuffer(audioBuffer);
+            setAnalysis(ana);
+            setDuration(audioBuffer.duration);
+            durationRef.current = audioBuffer.duration;
+            setCurrentTime(0);
+            currentTimeRef.current = 0;
+
+            computePeaks(audioBuffer);
+            applyGenrePreset(currentPreset, ana);
+            setSilkyAir(ana.dspAdaptations.silkyAirAutoPercent);
+
+            const detectedOutroFade = Boolean(ana.abruptEndingDetected);
+            setAutoOutroFade(detectedOutroFade);
+
+            const detectedAi = Boolean(ana.isAIGenerated);
+            setAiRescueMode(detectedAi);
+
+            let activePreset = currentPreset;
+            if (detectedAi) {
+              const aiRescuePreset = GENRE_PRESETS.find((p) => p.id === "ai_audio_rescue_club");
+              if (aiRescuePreset) {
+                setSelectedPresetId(aiRescuePreset.id);
+                activePreset = aiRescuePreset;
+              }
+            }
+
+            const isMicro = ana.isPreMastered;
+            const isLoudnessLocked =
+              isMicro && ana.integratedLufs >= -13.5 && ana.integratedLufs <= -7.0;
+            const effectiveTargetLufs = isLoudnessLocked
+              ? ana.integratedLufs
+              : activePreset.targetLufs;
+
+            const params = {
+              lowGainDb: isMicro ? 0.0 : lowGain,
+              midGainDb: 0.0,
+              highGainDb: isMicro ? ana.dspAdaptations.airBoostDb ?? 0.0 : highGain,
+              bassBodyGainDb: ana.dspAdaptations.bassBoostAllowed && !isMicro ? bassBodyGain : 0.0,
+              vocalPresenceDb: isMicro ? 0.0 : vocalPresence,
+              deHarshGainDb: isMicro
+                ? 0.0
+                : ana.earFatigueShield.detected
+                ? ana.earFatigueShield.reductionDb
+                : deHarshManual,
+              deHarshFreqHz: ana.earFatigueShield.frequencyHz || activePreset.deHarshFreq,
+              glueRatio: isMicro ? 1.0 : Math.min(1.25, glueRatio),
+              glueThresholdDb: isMicro ? 0 : activePreset.compThresholdDb,
+              glueAttackMs: 35,
+              glueReleaseMs: 85,
+              glueKneeDb: activePreset.compKneeDb,
+              compEnabled: !isMicro && activePreset.compEnabled,
+              softClipDrive: activePreset.softClipDrive,
+              stereoWidth,
+              bassMonoHz,
+              autoOutroFade: detectedOutroFade,
+              aiRescueMode: detectedAi,
+              silkyAirPercent: ana.dspAdaptations.silkyAirAutoPercent,
+              targetLufs: effectiveTargetLufs,
+              ceilingDb: ceiling,
+              isMicroPolish: isMicro,
+              smartLoudnessLock: isLoudnessLocked,
+            };
+
+            engineRef.current.setBuffer(audioBuffer);
+            engineRef.current.initGraph(params, ana);
+          } catch (err) {
+            console.error("Error decoding audio file:", err);
+          } finally {
+            setIsAnalyzing(false);
+          }
+        };
+
+        const handleClearSession = async () => {
+          if (engineRef.current) {
+            engineRef.current.stop();
+          }
+          setIsPlaying(false);
+          setCurrentTime(0);
+          currentTimeRef.current = 0;
+          clearSettingsStorage();
+          await clearAudioDB();
+
+          setMeasuredMasterLufs(null);
+          setMeasuredMasterTp(null);
+          setAutoMasterApplied(false);
+          setLowGain(0.0);
+          setBassBodyGain(0.0);
+          setVocalPresence(0.0);
+          setDeHarshManual(0.0);
+          setHighGain(0.0);
+          setSilkyAir(55);
+          setCeiling(-1.0);
+          setGlueRatio(1.25);
+          setStereoWidth(1.08);
+          setBassMonoHz(250);
+          setAutoOutroFade(true);
+          setAiRescueMode(false);
+          setIsBypass(false);
+          setSelectedPresetId("streaming_neutral_trans");
+
+          loadDemo("dynamic");
+        };
+
+        const handleFileUpload = (e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            loadAudioFile(file);
+          }
+          e.target.value = "";
+        };
+
+        const handleDragEnter = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragCounterRef.current += 1;
+          if (!isDragging) setIsDragging(true);
+        };
+
+        const handleDragOver = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!isDragging) setIsDragging(true);
+        };
+
+        const handleDragLeave = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragCounterRef.current -= 1;
+          if (dragCounterRef.current <= 0) {
+            dragCounterRef.current = 0;
+            setIsDragging(false);
+          }
+        };
+
+        const handleDrop = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragCounterRef.current = 0;
+          setIsDragging(false);
+          const file = e.dataTransfer.files?.[0];
+          if (file) {
+            loadAudioFile(file);
+          }
+        };
+
+        useEffect(() => {
+          const canvas = waveformCanvasRef.current;
+          if (!canvas || !canvas.parentElement) return;
+
+          const ro = new ResizeObserver((entries) => {
+            for (const entry of entries) {
+              const { width, height } = entry.contentRect;
+              if (width > 0 && height > 0) {
+                const dpr = window.devicePixelRatio || 1;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+              }
+            }
+          });
+
+          ro.observe(canvas.parentElement);
+          return () => ro.disconnect();
+        }, []);
+
+        useEffect(() => {
+          const canvas = spectrumCanvasRef.current;
+          if (!canvas || !canvas.parentElement) return;
+
+          const ro = new ResizeObserver((entries) => {
+            for (const entry of entries) {
+              const { width, height } = entry.contentRect;
+              if (width > 0 && height > 0) {
+                const dpr = window.devicePixelRatio || 1;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+              }
+            }
+          });
+
+          ro.observe(canvas.parentElement);
+          return () => ro.disconnect();
+        }, []);
+
+        const handleMasterizar = async () => {
+          if (!analysis || !engineRef.current) return;
+
+          setIsMasteringScan(true);
+          setScanProgress(15);
+          setScanStepText("1. Analizando dinámica y rango previo...");
+
+          setTimeout(() => {
+            setScanProgress(50);
+            setScanStepText("2. Escaneando fatiga auditiva (2.5 kHz - 7 kHz)...");
+          }, 650);
+
+          setTimeout(() => {
+            setScanProgress(85);
+            setScanStepText(
+              `3. Calibrando sonoridad (${currentPreset.targetLufs} LUFS) y techo (${ceiling.toFixed(1)} dBTP)...`
+            );
+          }, 1300);
+
+          setTimeout(async () => {
+            setScanProgress(100);
+            applyGenrePreset(currentPreset, analysis);
+            if (analysis.isDynamicMix) {
+              const bassAllowed = analysis ? analysis.dspAdaptations.bassBoostAllowed : true;
+              setGlueRatio(1.0);
+              setBassBodyGain(bassAllowed ? 0.8 : 0.0);
+              setDeHarshManual(-0.8);
+              setHighGain(1.2);
+              setBassMonoHz(250);
+              setStereoWidth(1.08);
+            } else {
+              setSilkyAir(analysis.dspAdaptations.silkyAirAutoPercent);
+            }
+            setAutoMasterApplied(true);
+            setIsMasteringScan(false);
+
+            setMeasuredMasterLufs(currentPreset.targetLufs);
+            setMeasuredMasterTp(ceiling);
+
+            setIsBypass(false);
+            engineRef.current?.setBypass(false);
+
+            if (!isPlaying) {
+              await engineRef.current?.unlockMobileAudio();
+              const started = await engineRef.current?.play();
+              if (started) setIsPlaying(true);
+            }
+          }, 2000);
+        };
+
+        useEffect(() => {
+          const timeDomainData = new Uint8Array(512);
+          const freqDomainData = new Uint8Array(256);
+          const smoothedSpecBins = new Float32Array(64);
+          const smoothedEqOffsets = new Float32Array(5);
+
+          const drawSmoothSpline = (ctx, points) => {
+            if (!points.length) return;
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 0; i < points.length - 1; i++) {
+              const p0 = points[i === 0 ? i : i - 1];
+              const p1 = points[i];
+              const p2 = points[i + 1];
+              const p3 = points[i + 2 < points.length ? i + 2 : i + 1];
+
+              const cp1x = p1.x + (p2.x - p0.x) / 6;
+              const cp1y = p1.y + (p2.y - p0.y) / 6;
+              const cp2x = p2.x - (p3.x - p1.x) / 6;
+              const cp2y = p2.y - (p3.y - p1.y) / 6;
+              ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+            }
+          };
+
+          const renderLoop = () => {
+            if (engineRef.current) {
+              const dsp = visualDspRef.current;
+              const time = engineRef.current.getCurrentTime();
+              if (!isDraggingPlayhead.current) {
+                currentTimeRef.current = time;
+                setCurrentTime(time);
+              }
+
+              const playing = engineRef.current.getIsPlaying();
+              if (playing !== isPlaying) {
+                setIsPlaying(playing);
+              }
+
+              engineRef.current.updateLiveFade(
+                dsp.autoOutroFade,
+                currentTimeRef.current,
+                durationRef.current
+              );
+
+              let liveRmsPulse = 0;
+              let liveBassPulse = 0;
+              let liveHighPulse = 0;
+              if (playing && engineRef.current.analyser) {
+                engineRef.current.analyser.getByteTimeDomainData(timeDomainData);
+                let sumSq = 0;
+                for (let i = 0; i < timeDomainData.length; i++) {
+                  const norm = (timeDomainData[i] - 128) / 128;
+                  sumSq += norm * norm;
+                }
+                liveRmsPulse = Math.min(1.0, Math.sqrt(sumSq / timeDomainData.length) * 2.4);
+
+                engineRef.current.analyser.getByteFrequencyData(freqDomainData);
+                let bassSum = 0;
+                for (let b = 0; b < 12; b++) bassSum += freqDomainData[b];
+                liveBassPulse = bassSum / (12 * 255);
+
+                let highSum = 0;
+                for (let h = 40; h < 120; h++) highSum += freqDomainData[h];
+                liveHighPulse = highSum / (80 * 255);
+              }
+
+              const canvas = waveformCanvasRef.current;
+              if (canvas) {
+                const dpr = window.devicePixelRatio || 1;
+                const width = canvas.clientWidth || 360;
+                const height = canvas.clientHeight || 84;
+
+                if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+                  canvas.width = width * dpr;
+                  canvas.height = height * dpr;
+                }
+
+                const ctx = canvas.getContext("2d");
+                if (ctx) {
+                  ctx.save();
+                  ctx.scale(dpr, dpr);
+                  ctx.clearRect(0, 0, width, height);
+
+                  const peaks = peaksRef.current;
+                  const totalBars = peaks.length || 100;
+                  const barW = Math.max(1.8, (width / totalBars) * 0.65);
+                  const gap = width / totalBars;
+                  const curDur = durationRef.current || 1;
+                  const playheadRatio = Math.max(0, Math.min(1, currentTimeRef.current / curDur));
+                  const playheadX = playheadRatio * width;
+                  const midY = height / 2;
+
+                  ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+                  ctx.lineWidth = 1;
+                  ctx.beginPath();
+                  ctx.moveTo(0, midY);
+                  ctx.lineTo(width, midY);
+                  ctx.stroke();
+
+                  const playedGradient = ctx.createLinearGradient(0, 0, Math.max(10, playheadX), 0);
+                  playedGradient.addColorStop(0, "#2DD4BF");
+                  playedGradient.addColorStop(1, "#D946EF");
+
+                  const diffLufs = dsp.isLoudnessLocked ? 0 : dsp.targetLufs - dsp.rawInputLufs;
+                  const makeupScale = Math.pow(10, Math.max(0, Math.min(6.5, diffLufs)) / 20);
+                  const ceilingLinear = Math.pow(10, dsp.ceiling / 20);
+                  const compDensity = dsp.glueRatio > 1.01 ? 1 + (dsp.glueRatio - 1) * 0.18 : 1.0;
+
+                  for (let i = 0; i < totalBars; i++) {
+                    const x = i * gap + gap * 0.15;
+                    const barFrac = i / totalBars;
+                    const rawPeak = peaks[i] || 0.2;
+
+                    let peak = rawPeak;
+                    if (!dsp.isBypass) {
+                      const pos = i / totalBars;
+                      let eqScale = 1.0;
+                      if (pos < 0.3) {
+                        eqScale += dsp.bassBodyGain * 0.09 + dsp.lowGain * 0.05;
+                      } else if (pos < 0.65) {
+                        eqScale += dsp.vocalPresence * 0.07 + dsp.deHarshManual * 0.03;
+                      } else {
+                        eqScale += (dsp.silkyAir / 100) * 0.14 + dsp.highGain * 0.06;
+                      }
+
+                      peak = rawPeak * makeupScale * eqScale * compDensity;
+                      if (peak > ceilingLinear * 0.88) {
+                        const excess = (peak - ceilingLinear * 0.88) / (ceilingLinear || 1.0);
+                        peak =
+                          ceilingLinear * 0.88 + ceilingLinear * 0.12 * Math.tanh(excess * 1.5);
+                      }
+                      peak = Math.min(1.0, Math.max(0.06, peak));
+                    }
+
+                    const distToPlayhead = Math.abs(barFrac - playheadRatio);
+                    let reactiveBoost = 1.0;
+                    if (playing && distToPlayhead < 0.08) {
+                      const proximity = 1 - distToPlayhead / 0.08;
+                      reactiveBoost +=
+                        proximity * (liveRmsPulse * 0.28 + liveBassPulse * 0.14 + liveHighPulse * 0.1);
+                    }
+
+                    const barH = Math.min(
+                      height * 0.94,
+                      Math.max(3.5, peak * reactiveBoost * (height * 0.86))
+                    );
+
+                    if (barFrac <= playheadRatio) {
+                      ctx.fillStyle = playedGradient;
+                    } else {
+                      ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+                    }
+
+                    const radius = Math.min(barW / 2, 2);
+                    const topY = midY - barH / 2;
+                    ctx.beginPath();
+                    ctx.roundRect(x, topY, barW, barH, radius);
+                    ctx.fill();
+                  }
+
+                  if (playing && liveRmsPulse > 0.02) {
+                    const haloRadius = 10 + liveRmsPulse * 24;
+                    const haloGrad = ctx.createRadialGradient(
+                      playheadX,
+                      midY,
+                      1,
+                      playheadX,
+                      midY,
+                      haloRadius
+                    );
+                    haloGrad.addColorStop(0, "rgba(45, 212, 191, 0.45)");
+                    haloGrad.addColorStop(0.5, "rgba(217, 70, 239, 0.22)");
+                    haloGrad.addColorStop(1, "rgba(217, 70, 239, 0)");
+                    ctx.fillStyle = haloGrad;
+                    ctx.beginPath();
+                    ctx.arc(playheadX, midY, haloRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                  }
+
+                  ctx.strokeStyle = "#FFFFFF";
+                  ctx.lineWidth = 1.5;
+                  ctx.shadowColor = "#22D3EE";
+                  ctx.shadowBlur = playing ? 10 + liveRmsPulse * 10 : 8;
+                  ctx.beginPath();
+                  ctx.moveTo(playheadX, 4);
+                  ctx.lineTo(playheadX, height - 4);
+                  ctx.stroke();
+
+                  ctx.fillStyle = "#FFFFFF";
+                  ctx.shadowColor = "#38BDF8";
+                  ctx.shadowBlur = 12;
+                  ctx.beginPath();
+                  ctx.arc(playheadX, 6, 3.5, 0, Math.PI * 2);
+                  ctx.fill();
+
+                  ctx.beginPath();
+                  ctx.arc(playheadX, midY, 2.5 + liveRmsPulse * 1.5, 0, Math.PI * 2);
+                  ctx.fill();
+
+                  ctx.restore();
+                }
+              }
+
+              const specCanvas = spectrumCanvasRef.current;
+              if (specCanvas) {
+                const dpr = window.devicePixelRatio || 1;
+                const sW = specCanvas.clientWidth || 360;
+                const sH = specCanvas.clientHeight || 128;
+
+                if (specCanvas.width !== sW * dpr || specCanvas.height !== sH * dpr) {
+                  specCanvas.width = sW * dpr;
+                  specCanvas.height = sH * dpr;
+                }
+
+                const sCtx = specCanvas.getContext("2d");
+                if (sCtx) {
+                  sCtx.save();
+                  sCtx.scale(dpr, dpr);
+                  sCtx.clearRect(0, 0, sW, sH);
+
+                  const baselineY = sH * 0.54;
+                  const bottomPad = 18;
+                  const usableBottom = sH - bottomPad;
+
+                  const gridFreqs = [60, 280, 1000, 2800, 6500, 14000];
+                  sCtx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+                  sCtx.lineWidth = 1;
+                  for (let g = 0; g < gridFreqs.length; g++) {
+                    const gx = (Math.log10(gridFreqs[g] / 20) / 3) * sW;
+                    sCtx.beginPath();
+                    sCtx.moveTo(gx, 6);
+                    sCtx.lineTo(gx, usableBottom);
+                    sCtx.stroke();
+                  }
+
+                  sCtx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+                  sCtx.setLineDash([4, 4]);
+                  sCtx.beginPath();
+                  sCtx.moveTo(0, baselineY);
+                  sCtx.lineTo(sW, baselineY);
+                  sCtx.stroke();
+                  sCtx.setLineDash([]);
+
+                  const numBins = 64;
+                  const sampleRate = engineRef.current.ctx?.sampleRate || 44100;
+                  const nyquist = sampleRate * 0.5;
+                  const fftBinsCount = freqDomainData.length;
+                  const staticProfile = staticSpectrumRef.current;
+
+                  const specPoints = [];
+                  for (let i = 0; i < numBins; i++) {
+                    const frac = i / (numBins - 1);
+                    const freq = 20 * Math.pow(1000, frac);
+                    let targetVal = staticProfile[i] || 0.15;
+
+                    if (playing && engineRef.current.analyser) {
+                      const exactBin = (freq / nyquist) * fftBinsCount;
+                      const bLow = Math.max(0, Math.min(fftBinsCount - 1, Math.floor(exactBin)));
+                      const bHigh = Math.max(0, Math.min(fftBinsCount - 1, Math.ceil(exactBin)));
+                      const interp = exactBin - bLow;
+                      const rawByte =
+                        freqDomainData[bLow] * (1 - interp) + freqDomainData[bHigh] * interp;
+                      const perceptualBoost = 1 + frac * 0.35;
+                      targetVal = Math.max(0.05, Math.min(0.95, (rawByte / 255) * perceptualBoost));
+                    }
+
+                    smoothedSpecBins[i] += (targetVal - smoothedSpecBins[i]) * (playing ? 0.32 : 0.14);
+                    const x = frac * sW;
+                    const y = usableBottom - smoothedSpecBins[i] * (usableBottom - 12);
+                    specPoints.push({ x, y });
+                  }
+
+                  const cyanFillGrad = sCtx.createLinearGradient(0, 8, 0, usableBottom);
+                  cyanFillGrad.addColorStop(0, "rgba(45, 212, 191, 0.42)");
+                  cyanFillGrad.addColorStop(0.55, "rgba(59, 130, 246, 0.18)");
+                  cyanFillGrad.addColorStop(1, "rgba(59, 130, 246, 0.0)");
+
+                  const cyanLineGrad = sCtx.createLinearGradient(0, 0, sW, 0);
+                  cyanLineGrad.addColorStop(0, "#2DD4BF");
+                  cyanLineGrad.addColorStop(0.5, "#38BDF8");
+                  cyanLineGrad.addColorStop(1, "#3B82F6");
+
+                  sCtx.beginPath();
+                  drawSmoothSpline(sCtx, specPoints);
+                  sCtx.lineTo(sW, usableBottom);
+                  sCtx.lineTo(0, usableBottom);
+                  sCtx.closePath();
+                  sCtx.fillStyle = cyanFillGrad;
+                  sCtx.fill();
+
+                  sCtx.beginPath();
+                  drawSmoothSpline(sCtx, specPoints);
+                  sCtx.strokeStyle = cyanLineGrad;
+                  sCtx.lineWidth = 2;
+                  sCtx.stroke();
+
+                  const freqToX = (hz) => (Math.log10(hz / 20) / 3) * sW;
+                  const pxPerDb = (sH * 0.38) / 3.5;
+
+                  const silkyPct = (dsp.silkyAir ?? 55) / 100;
+                  const highShelfDb = dsp.highGain !== 0 ? dsp.highGain : 0.8;
+                  const airDrive = Math.max(
+                    0,
+                    Math.min(1.0, silkyPct * 0.75 + Math.max(0, highShelfDb) * 0.25)
+                  );
+                  const deEsserCut = airDrive > 0.05 ? -(1.0 + airDrive * 1.0) : 0.0;
+                  const activeFatigueCut =
+                    dsp.deHarshManual !== 0 ? dsp.deHarshManual : dsp.fatigueReductionDb;
+
+                  const targetNodeDbs = dsp.isBypass
+                    ? [0, 0, 0, 0, 0]
+                    : [
+                        Math.max(-3.0, Math.min(3.2, dsp.bassBodyGain + dsp.lowGain)),
+                        dsp.aiRescueMode ? -1.2 : 0.0,
+                        Math.max(-2.0, Math.min(3.0, dsp.vocalPresence)),
+                        Math.max(-3.2, Math.min(0.0, activeFatigueCut + deEsserCut * 0.65)),
+                        Math.max(-1.5, Math.min(3.4, silkyPct * 1.5 + dsp.highGain)),
+                      ];
+
+                  for (let n = 0; n < 5; n++) {
+                    smoothedEqOffsets[n] += (targetNodeDbs[n] - smoothedEqOffsets[n]) * 0.24;
+                  }
+
+                  const eqNodes = [
+                    { x: freqToX(52), y: baselineY - smoothedEqOffsets[0] * pxPerDb, label: "Sub 55Hz" },
+                    { x: freqToX(280), y: baselineY - smoothedEqOffsets[1] * pxPerDb, label: "280Hz" },
+                    { x: freqToX(2800), y: baselineY - smoothedEqOffsets[2] * pxPerDb, label: "Voz 2.8k" },
+                    { x: freqToX(5600), y: baselineY - smoothedEqOffsets[3] * pxPerDb, label: "De-Ess 6.5k" },
+                    { x: freqToX(13500), y: baselineY - smoothedEqOffsets[4] * pxPerDb, label: "Aire 14k" },
+                  ];
+
+                  const curvePoints = [
+                    { x: 0, y: baselineY + (dsp.isBypass ? 0 : 7) },
+                    ...eqNodes,
+                    {
+                      x: sW,
+                      y: dsp.aiRescueMode && !dsp.isBypass ? baselineY + 12 : eqNodes[4].y,
+                    },
+                  ];
+
+                  const magFillGrad = sCtx.createLinearGradient(0, 0, sW, 0);
+                  magFillGrad.addColorStop(0, "rgba(217, 70, 239, 0.22)");
+                  magFillGrad.addColorStop(0.5, "rgba(236, 72, 153, 0.18)");
+                  magFillGrad.addColorStop(1, "rgba(249, 115, 22, 0.24)");
+
+                  const magStrokeGrad = sCtx.createLinearGradient(0, 0, sW, 0);
+                  magStrokeGrad.addColorStop(0, "#D946EF");
+                  magStrokeGrad.addColorStop(0.55, "#EC4899");
+                  magStrokeGrad.addColorStop(1, "#F97316");
+
+                  sCtx.beginPath();
+                  drawSmoothSpline(sCtx, curvePoints);
+                  sCtx.lineTo(sW, baselineY);
+                  sCtx.lineTo(0, baselineY);
+                  sCtx.closePath();
+                  sCtx.fillStyle = dsp.isBypass ? "rgba(45, 212, 191, 0.06)" : magFillGrad;
+                  sCtx.fill();
+
+                  sCtx.beginPath();
+                  drawSmoothSpline(sCtx, curvePoints);
+                  sCtx.strokeStyle = dsp.isBypass ? "rgba(45, 212, 191, 0.65)" : magStrokeGrad;
+                  sCtx.lineWidth = 2.5;
+                  sCtx.shadowColor = dsp.isBypass ? "#2DD4BF" : "#D946EF";
+                  sCtx.shadowBlur = 8;
+                  sCtx.stroke();
+                  sCtx.shadowBlur = 0;
+
+                  sCtx.font = "600 9px monospace";
+                  sCtx.textAlign = "center";
+
+                  for (let n = 0; n < eqNodes.length; n++) {
+                    const nd = eqNodes[n];
+                    const dbVal = smoothedEqOffsets[n];
+
+                    sCtx.beginPath();
+                    sCtx.arc(nd.x, nd.y, 6.5, 0, Math.PI * 2);
+                    sCtx.fillStyle = dsp.isBypass
+                      ? "rgba(45, 212, 191, 0.22)"
+                      : "rgba(217, 70, 239, 0.32)";
+                    sCtx.fill();
+
+                    sCtx.beginPath();
+                    sCtx.arc(nd.x, nd.y, 3.6, 0, Math.PI * 2);
+                    sCtx.fillStyle = "#FFFFFF";
+                    sCtx.fill();
+
+                    if (!dsp.isBypass && Math.abs(dbVal) >= 0.15) {
+                      const dbText = `${dbVal > 0 ? "+" : ""}${dbVal.toFixed(1)}dB`;
+                      sCtx.fillStyle = dbVal >= 0 ? "#F9A8D4" : "#67E8F9";
+                      sCtx.fillText(dbText, nd.x, nd.y < baselineY ? nd.y - 9 : nd.y + 15);
+                    }
+
+                    sCtx.fillStyle = "rgba(226, 232, 240, 0.72)";
+                    sCtx.fillText(nd.label, nd.x, sH - 5);
+                  }
+
+                  sCtx.restore();
+                }
+              }
+            }
+            animFrameRef.current = requestAnimationFrame(renderLoop);
+          };
+
+          animFrameRef.current = requestAnimationFrame(renderLoop);
+          return () => {
+            if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+          };
+        }, [isPlaying]);
+
+        const seekFromPointer = (e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const clickX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+          const ratio = clickX / rect.width;
+          const targetTime = ratio * duration;
+          currentTimeRef.current = targetTime;
+          setCurrentTime(targetTime);
+          engineRef.current?.seek(targetTime);
+        };
+
+        const handlePointerDown = (e) => {
+          if (!engineRef.current || duration <= 0) return;
+          engineRef.current.unlockMobileAudio();
+          isDraggingPlayhead.current = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          seekFromPointer(e);
+        };
+
+        const handlePointerMove = (e) => {
+          if (!isDraggingPlayhead.current) return;
+          seekFromPointer(e);
+        };
+
+        const handlePointerUp = (e) => {
+          if (!isDraggingPlayhead.current) return;
+          isDraggingPlayhead.current = false;
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        };
+
+        const seekFromTouch = (touch) => {
+          const canvas = waveformCanvasRef.current;
+          if (!canvas) return;
+          const rect = canvas.getBoundingClientRect();
+          const clickX = Math.max(0, Math.min(rect.width, touch.clientX - rect.left));
+          const ratio = clickX / rect.width;
+          const targetTime = ratio * duration;
+          currentTimeRef.current = targetTime;
+          setCurrentTime(targetTime);
+          engineRef.current?.seek(targetTime);
+        };
+
+        const handleTouchStart = (e) => {
+          if (!engineRef.current || duration <= 0) return;
+          engineRef.current.unlockMobileAudio();
+          isDraggingPlayhead.current = true;
+          if (e.touches[0]) seekFromTouch(e.touches[0]);
+        };
+
+        const handleTouchMove = (e) => {
+          if (!isDraggingPlayhead.current || duration <= 0) return;
+          if (e.touches[0]) seekFromTouch(e.touches[0]);
+        };
+
+        const handleTouchEnd = () => {
+          isDraggingPlayhead.current = false;
+        };
+
+        const togglePlay = async () => {
+          if (!engineRef.current) return;
+          await engineRef.current.unlockMobileAudio();
+          if (isPlaying) {
+            engineRef.current.pause();
+            setIsPlaying(false);
+          } else {
+            const started = await engineRef.current.play();
+            setIsPlaying(Boolean(started));
+          }
+        };
+
+        const skipSeconds = (delta) => {
+          if (!engineRef.current || duration <= 0) return;
+          const target = Math.max(0, Math.min(duration, currentTime + delta));
+          engineRef.current.seek(target);
+          setCurrentTime(target);
+          currentTimeRef.current = target;
+        };
+
+        const toggleBypass = () => {
+          if (!engineRef.current) return;
+          const nextBypass = !isBypass;
+          setIsBypass(nextBypass);
+          engineRef.current.setBypass(nextBypass);
+        };
+
+        const handleExportWav = async (format = "wav") => {
+          if (!engineRef.current) return;
+          const buffer = engineRef.current.getBuffer();
+          if (!buffer) return;
+
+          setIsExporting(true);
+          setExportingFormat(format);
+
+          await new Promise((r) => setTimeout(r, 20));
+
+          try {
+            const isMicro = analysis?.isPreMastered || false;
+            const isLoudnessLocked =
+              isMicro &&
+              (analysis?.integratedLufs ?? -14) >= -13.5 &&
+              (analysis?.integratedLufs ?? -14) <= -7.0;
+            const effectiveTargetLufs = isLoudnessLocked
+              ? analysis?.integratedLufs ?? currentPreset.targetLufs
+              : currentPreset.targetLufs;
+
+            const params = {
+              lowGainDb: lowGain,
+              midGainDb: 0.0,
+              highGainDb: highGain,
+              bassBodyGainDb: isMicro ? 0.0 : bassBodyGain,
+              vocalPresenceDb: vocalPresence,
+              deHarshGainDb: deHarshManual,
+              deHarshFreqHz: analysis?.earFatigueShield.frequencyHz || currentPreset.deHarshFreq,
+              glueRatio: isMicro ? 1.0 : Math.min(1.25, glueRatio),
+              glueThresholdDb: isMicro ? 0 : currentPreset.compThresholdDb,
+              glueAttackMs: 35,
+              glueReleaseMs: 85,
+              glueKneeDb: currentPreset.compKneeDb,
+              compEnabled: !isMicro && currentPreset.compEnabled,
+              softClipDrive: currentPreset.softClipDrive,
+              stereoWidth,
+              bassMonoHz,
+              autoOutroFade,
+              aiRescueMode,
+              silkyAirPercent: silkyAir,
+              targetLufs: effectiveTargetLufs,
+              ceilingDb: ceiling,
+              isMicroPolish: isMicro,
+              smartLoudnessLock: isLoudnessLocked,
+            };
+
+            const downloadBlob =
+              format === "flac"
+                ? await MasteringEngine.renderMasterFlac(buffer, params, analysis)
+                : await MasteringEngine.renderMasterWav(buffer, params, analysis);
+
+            const lastM = MasteringEngine.lastMasterMetrics;
+            setMeasuredMasterLufs(lastM.lufs);
+            setMeasuredMasterTp(lastM.truePeak);
+
+            const baseCleanName = fileName
+              .replace(/\.[^/.]+$/, "")
+              .replace(/[^a-zA-Z0-9_-]/g, "_")
+              .slice(0, 32);
+            const ext = format === "flac" ? "flac" : "wav";
+            const downloadFileName = `AresMaster_${baseCleanName}.${ext}`;
+
+            const url = URL.createObjectURL(downloadBlob);
+            const a = document.createElement("a");
+            a.style.display = "none";
+            a.href = url;
+            a.download = downloadFileName;
+            document.body.appendChild(a);
+            a.click();
+
+            setTimeout(() => {
+              try {
+                if (document.body.contains(a)) {
+                  document.body.removeChild(a);
+                }
+                URL.revokeObjectURL(url);
+              } catch {}
+            }, 3000);
+          } catch (err) {
+            console.error("Export error:", err);
+          } finally {
+            setIsExporting(false);
+            setExportingFormat(null);
+          }
+        };
+
+        const formatTime = (secs) => {
+          const m = Math.floor(secs / 60);
+          const s = Math.floor(secs % 60);
+          return `${m}:${s < 10 ? "0" : ""}${s}`;
+        };
+
+        const rawInputLufs = analysis?.integratedLufs ?? -18.5;
+        const effectiveTarget = isLoudnessLocked ? rawInputLufs : currentPreset.targetLufs;
+        const targetOutputLufs = isBypass
+          ? rawInputLufs
+          : measuredMasterLufs !== null
+          ? measuredMasterLufs
+          : autoMasterApplied || !isBypass
+          ? effectiveTarget
+          : rawInputLufs;
+
+        const displayLufs = isBypass ? rawInputLufs : targetOutputLufs;
+        const lufsPercent = Math.max(10, Math.min(95, Math.round(((displayLufs + 24) / 18) * 100)));
+
+        const rawInputTp = analysis?.truePeakDb ?? -2.4;
+        const displayTp = isBypass
+          ? rawInputTp
+          : measuredMasterTp !== null
+          ? measuredMasterTp
+          : autoMasterApplied || !isBypass
+          ? ceiling
+          : rawInputTp;
+        const tpPercent = Math.max(15, Math.min(98, Math.round(((displayTp + 3) / 3) * 100)));
+
+        return (
+          <div
+            onDragOver={handleDragOver}
+            onDragEnter={handleDragEnter}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className="min-h-screen w-full max-w-full overflow-x-hidden bg-gradient-to-b from-[#231533] via-[#1b1028] to-[#150c20] text-neutral-100 flex flex-col items-center justify-start p-2.5 sm:p-6 font-sans antialiased selection:bg-fuchsia-500/30 relative touch-manipulation"
+          >
+            {isDragging && (
+              <div className="fixed inset-0 z-50 bg-[#231533]/90 backdrop-blur-md border-4 border-dashed border-[#2DD4BF] flex flex-col items-center justify-center pointer-events-none transition-all">
+                <IconDisc className="w-16 h-16 text-[#2DD4BF] animate-spin mb-4 shadow-[0_0_20px_#2DD4BF]" />
+                <span className="text-xl sm:text-2xl font-mono font-black text-white tracking-widest uppercase">
+                  Suelta tu audio aquí
+                </span>
+              </div>
+            )}
+
+            <div className="w-full max-w-2xl bg-[#2D1D42]/90 backdrop-blur-xl border border-white/5 rounded-[24px] shadow-[0_20px_60px_rgba(10,5,20,0.65)] overflow-visible flex flex-col relative">
+              <div className="absolute top-0 right-10 w-56 h-32 bg-[#D946EF]/20 blur-3xl pointer-events-none" />
+              <div className="absolute top-24 left-6 w-48 h-32 bg-gradient-to-b from-[#2DD4BF]/15 to-transparent blur-3xl pointer-events-none" />
+
+              {/* 1. HEADER */}
+              <header className="px-5 pt-5 pb-4 border-b border-white/5 flex flex-col items-center text-center relative z-10 rounded-t-[24px]">
+                <div className="flex items-center gap-2">
+                  <div className="w-2.5 h-2.5 rounded-full bg-[#2DD4BF] shadow-[0_0_12px_#2DD4BF] animate-pulse" />
+                  <h1 className="text-xl sm:text-2xl font-black tracking-wider text-white flex items-center gap-2 font-mono">
+                    ARES{" "}
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D946EF] via-[#F43F5E] to-[#F97316]">
+                      MASTER
+                    </span>{" "}
+                    PRO
+                  </h1>
+                </div>
+              </header>
+
+              {/* 2. FILE UPLOADER & QUICK DEMOS */}
+              <div className="p-4 bg-[#231533]/80 border-b border-white/5 flex flex-col gap-3 relative z-10">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                  <div
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`flex-1 min-h-[52px] px-4 py-2.5 rounded-[18px] border-2 border-dashed cursor-pointer transition-all flex items-center justify-center gap-3 text-xs sm:text-sm font-semibold text-white shadow-lg select-none ${
+                      isDragging
+                        ? "border-[#2DD4BF] bg-[#2DD4BF]/25 shadow-[0_0_25px_rgba(45,212,191,0.5)] scale-[1.01]"
+                        : "border-white/20 bg-gradient-to-r from-[#2DD4BF]/15 via-[#3B82F6]/15 to-[#D946EF]/15 hover:border-[#2DD4BF]/60 hover:from-[#2DD4BF]/25 hover:to-[#D946EF]/25"
+                    }`}
+                  >
+                    <IconDisc
+                      className={`w-5 h-5 transition-transform ${
+                        isDragging ? "scale-125 text-[#2DD4BF] animate-spin" : "text-[#2DD4BF]"
+                      }`}
+                    />
+                    <div className="flex flex-col sm:flex-row items-center sm:gap-1.5 text-center sm:text-left">
+                      <span className="font-bold">Arrastra tu audio aquí</span>
+                      <span className="text-[11px] text-neutral-300 font-normal">
+                        o haz clic para explorar (WAV, FLAC, MP3)
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="audio/*,.wav,.flac,.mp3,.m4a,.aiff,audio/wav,audio/x-wav,audio/flac,audio/mpeg,audio/mp4"
+                    className="hidden"
+                    onChange={handleFileUpload}
+                  />
+
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => loadDemo("dynamic")}
+                      className="flex-1 sm:flex-none min-h-[42px] px-3.5 py-2 rounded-full bg-[#362150] hover:bg-[#432964] border border-white/10 text-[11px] font-bold text-neutral-200 transition-colors flex items-center justify-center gap-1.5 shadow-sm"
+                    >
+                      <IconWaves className="w-3.5 h-3.5 text-[#2DD4BF]" />
+                      <span>Demo Dinámica</span>
+                    </button>
+                    <button
+                      onClick={() => loadDemo("premastered")}
+                      className="flex-1 sm:flex-none min-h-[42px] px-3.5 py-2 rounded-full bg-[#362150] hover:bg-[#432964] border border-white/10 text-[11px] font-bold text-neutral-200 transition-colors flex items-center justify-center gap-1.5 shadow-sm"
+                    >
+                      <IconZap className="w-3.5 h-3.5 text-[#F97316]" />
+                      <span>Demo Máster</span>
+                    </button>
+                    <button
+                      onClick={handleClearSession}
+                      className="min-h-[42px] px-3 py-2 rounded-full bg-[#362150] hover:bg-[#4a243e] border border-white/10 hover:border-rose-500/40 text-[11px] font-bold text-neutral-300 hover:text-rose-300 transition-all flex items-center justify-center gap-1 shadow-sm active:scale-95"
+                      title="Nueva pista"
+                    >
+                      <IconTrash2 className="w-3.5 h-3.5 text-rose-400" />
+                      <span className="hidden sm:inline">Nueva</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between px-3.5 py-2 rounded-full bg-[#1b1028]/90 border border-white/5 text-xs">
+                  <div className="flex items-center gap-2 overflow-hidden">
+                    <div className="w-2 h-2 rounded-full bg-[#D946EF] shadow-[0_0_8px_#D946EF]" />
+                    <span className="truncate font-mono text-neutral-200 font-medium">{fileName}</span>
+                  </div>
+                  {isAnalyzing ? (
+                    <span className="text-[11px] text-[#2DD4BF] font-mono animate-pulse shrink-0 ml-2">
+                      Escaneando...
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1.5 shrink-0 ml-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                      Audio Listo
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* 3. STICKY TOP TRANSPORT BAR */}
+              <div className="sticky top-2 z-30 mx-2.5 sm:mx-4 my-2 px-3.5 py-2.5 rounded-[20px] bg-[#1a0f26]/95 backdrop-blur-xl border border-white/15 shadow-[0_12px_32px_rgba(0,0,0,0.65)] flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => skipSeconds(-5)}
+                    className="w-10 h-10 rounded-[14px] bg-[#2D1D42] hover:bg-[#3b2756] border border-white/10 flex items-center justify-center text-white active:scale-95 shadow-md"
+                    title="Retroceder 5s"
+                  >
+                    <IconSkipBack className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    onClick={togglePlay}
+                    disabled={isAnalyzing}
+                    className={`w-12 h-12 rounded-[16px] flex items-center justify-center text-white active:scale-95 shadow-xl transition-all ${
+                      isPlaying
+                        ? "bg-gradient-to-r from-[#D946EF] to-[#F97316] border border-white/30 shadow-[0_0_20px_rgba(217,70,239,0.55)]"
+                        : "bg-gradient-to-r from-[#2DD4BF] to-[#3B82F6] border border-white/25 shadow-[0_0_16px_rgba(45,212,191,0.4)]"
+                    }`}
+                    title={isPlaying ? "Pausar" : "Reproducir"}
+                  >
+                    {isPlaying ? (
+                      <IconPause className="w-5 h-5" />
+                    ) : (
+                      <IconPlay className="w-5 h-5 ml-0.5" />
+                    )}
+                  </button>
+
+                  <button
+                    onClick={() => skipSeconds(5)}
+                    className="w-10 h-10 rounded-[14px] bg-[#2D1D42] hover:bg-[#3b2756] border border-white/10 flex items-center justify-center text-white active:scale-95 shadow-md"
+                    title="Adelantar 5s"
+                  >
+                    <IconSkipForward className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    onClick={toggleBypass}
+                    className={`min-h-[40px] px-3 rounded-[14px] font-mono text-[11px] sm:text-xs font-black uppercase flex items-center gap-1.5 border transition-all active:scale-95 shadow-md ${
+                      isBypass
+                        ? "bg-slate-900 text-[#2DD4BF] border-[#2DD4BF]/60 shadow-[0_0_12px_rgba(45,212,191,0.3)]"
+                        : "bg-gradient-to-r from-[#D946EF] to-[#F97316] text-white border-white/25 shadow-[0_0_16px_rgba(217,70,239,0.4)]"
+                    }`}
+                    title="Alternar Antes (Dry) y Después (Ares Master)"
+                  >
+                    <span>{isBypass ? "ANTES (DRY)" : "DESPUÉS (ARES)"}</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2.5 ml-auto sm:ml-0">
+                  <div
+                    className={`px-2.5 py-1 rounded-full border text-[10px] font-mono font-bold flex items-center gap-1.5 ${
+                      isPlaying
+                        ? "bg-[#D946EF]/20 border-[#D946EF]/50 text-[#F472B6]"
+                        : "bg-[#2DD4BF]/15 border-[#2DD4BF]/40 text-[#2DD4BF]"
+                    }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        isPlaying ? "bg-[#F43F5E] animate-ping" : "bg-[#2DD4BF]"
+                      }`}
+                    />
+                    <span>{isPlaying ? "EN VIVO" : "LISTO"}</span>
+                  </div>
+
+                  <div className="px-2.5 py-1 rounded-xl bg-black/40 border border-white/10 font-mono text-xs flex items-center gap-1.5">
+                    <span className="text-[#2DD4BF] font-bold">{formatTime(currentTime)}</span>
+                    <span className="text-neutral-500">/</span>
+                    <span className="text-neutral-300">{formatTime(duration)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. REACTIVE INTERACTIVE WAVEFORM */}
+              <div className="p-4 sm:p-5 bg-[#26173b]/95 border-b border-white/5 flex flex-col gap-3">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-neutral-300 font-bold uppercase tracking-wider flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-[#D946EF] shadow-[0_0_8px_#D946EF]" />
+                    Forma de Onda Reactiva
+                  </span>
+                  <span className="text-[11px] font-mono text-neutral-400">
+                    {isBypass
+                      ? "Original (Dry)"
+                      : `Ares Master (${currentPreset.targetLufs} LUFS • ${ceiling.toFixed(1)} dBTP)`}
+                  </span>
+                </div>
+
+                <div
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onTouchStart={handleTouchStart}
+                  onTouchMove={handleTouchMove}
+                  onTouchEnd={handleTouchEnd}
+                  className="w-full h-28 min-h-[112px] bg-[#180e25] rounded-[20px] border border-white/10 relative cursor-pointer overflow-hidden select-none shadow-inner touch-none"
+                >
+                  <canvas ref={waveformCanvasRef} className="w-full h-full block" />
+                </div>
+              </div>
+
+              {/* SMART STATUS BANNER */}
+              {analysis &&
+                (analysis.isDynamicMix || analysis.isPreMastered || analysis.isAIGenerated) && (
+                  <div
+                    className={`p-4 border-b border-white/5 flex flex-col gap-2 relative z-10 transition-all ${
+                      analysis.isAIGenerated
+                        ? "bg-gradient-to-r from-[#D946EF]/20 via-[#F43F5E]/15 to-[#231533] border-l-4 border-l-[#D946EF]"
+                        : analysis.isDynamicMix
+                        ? "bg-gradient-to-r from-[#3B82F6]/20 via-[#2DD4BF]/15 to-[#231533] border-l-4 border-l-[#3B82F6]"
+                        : "bg-gradient-to-r from-[#2DD4BF]/20 via-[#3B82F6]/15 to-[#231533] border-l-4 border-l-[#2DD4BF]"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 font-mono text-xs font-bold">
+                        {analysis.isAIGenerated ? (
+                          <span className="px-2.5 py-1 rounded-full bg-[#D946EF]/30 text-[#D946EF] border border-[#D946EF]/50 flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-[#D946EF]" />
+                            RESCATE IA ACTIVO
+                          </span>
+                        ) : analysis.isDynamicMix ? (
+                          <span className="px-2.5 py-1 rounded-full bg-[#3B82F6]/30 text-[#38BDF8] border border-[#3B82F6]/50 flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
+                            MEZCLA DINÁMICA (CREST: {analysis.crestFactorDb.toFixed(1)} dB)
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-1 rounded-full bg-[#2DD4BF]/30 text-[#2DD4BF] border border-[#2DD4BF]/50 flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-[#2DD4BF]" />
+                            MÁSTER DETECTADO • VOLUMEN PRESERVADO
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] font-mono text-neutral-300">
+                        {analysis.isPreMastered && !analysis.isDynamicMix && (
+                          <strong className="text-white">
+                            {analysis.integratedLufs.toFixed(1)} LUFS • Techo: -1.0 dBTP
+                          </strong>
+                        )}
+                      </span>
+                    </div>
+                    <p className="text-xs font-mono text-neutral-200 leading-relaxed bg-black/30 p-2.5 rounded-[14px] border border-white/5">
+                      {analysis.recommendation}
+                    </p>
+                  </div>
+                )}
+
+              {/* 5. REAL-TIME LOGARITHMIC FREQUENCY ANALYZER & EQ CURVE */}
+              <div className="p-4 sm:p-5 border-b border-white/5 bg-[#26173b]/90 flex flex-col gap-2 relative">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-neutral-300 font-bold uppercase tracking-wider flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-[#2DD4BF] animate-pulse" />
+                    Balance Frecuencial (20 Hz - 20 kHz)
+                  </span>
+                  <div className="flex items-center gap-2 text-[10px] font-mono">
+                    <span className="text-[#2DD4BF] flex items-center gap-1">
+                      <span className="w-2 h-0.5 bg-[#2DD4BF] inline-block" /> Espectro
+                    </span>
+                    <span className="text-[#D946EF] flex items-center gap-1">
+                      <span className="w-2 h-0.5 bg-[#D946EF] inline-block" />{" "}
+                      {isBypass ? "EQ Plana (0 dB)" : "Curva EQ Activa"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="w-full h-32 min-h-[128px] rounded-[20px] bg-[#1a0f26]/95 border border-white/10 relative overflow-hidden shadow-inner">
+                  <canvas ref={spectrumCanvasRef} className="w-full h-full block" />
+                </div>
+              </div>
+
+              {/* 6. TWO CIRCULAR METERS (LUFS & TRUE PEAK) */}
+              <div className="p-4 sm:p-5 border-b border-white/5 bg-[#231533]/80 grid grid-cols-2 gap-3.5">
+                <div className="p-3.5 rounded-[20px] bg-[#2D1D42]/90 border border-white/5 shadow-lg flex flex-col items-center justify-between text-center relative overflow-hidden">
+                  <div className="flex flex-col items-center gap-0.5 mb-1">
+                    <span className="text-[11px] font-mono font-bold tracking-wider uppercase text-neutral-300">
+                      LUFS INTEGRADOS
+                    </span>
+                    <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-[#1b1028] text-neutral-400 border border-white/5">
+                      {isBypass ? "Entrada" : "Salida Master"}
+                    </span>
+                  </div>
+                  <div className="relative w-24 h-24 flex items-center justify-center">
+                    <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                      <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="7" />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="38"
+                        fill="none"
+                        stroke="url(#gauge1Grad)"
+                        strokeWidth="7"
+                        strokeDasharray="238.7"
+                        strokeDashoffset={238.7 - (238.7 * lufsPercent) / 100}
+                        strokeLinecap="round"
+                      />
+                      <defs>
+                        <linearGradient id="gauge1Grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#F97316" />
+                          <stop offset="50%" stopColor="#D946EF" />
+                          <stop offset="100%" stopColor="#2DD4BF" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-base sm:text-lg font-black font-mono text-white">
+                        {displayLufs.toFixed(1)}
+                      </span>
+                      <span className="text-[9px] text-[#2DD4BF] font-mono">LUFS</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-center gap-2 mt-2 font-mono text-[9.5px]">
+                    <span className="text-neutral-400">
+                      Orig: <strong className="text-white">{rawInputLufs.toFixed(1)}</strong>
+                    </span>
+                    <span className="text-neutral-500">•</span>
+                    <span className="text-[#2DD4BF]">
+                      Obj:{" "}
+                      <strong className="text-[#2DD4BF]">
+                        {isLoudnessLocked ? `${rawInputLufs.toFixed(1)}` : currentPreset.targetLufs}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-[20px] bg-[#2D1D42]/90 border border-white/5 shadow-lg flex flex-col items-center justify-between text-center relative overflow-hidden">
+                  <div className="flex flex-col items-center gap-0.5 mb-1">
+                    <span className="text-[11px] font-mono font-bold tracking-wider uppercase text-neutral-300">
+                      TRUE PEAK (dBTP)
+                    </span>
+                    <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-[#1b1028] text-neutral-400 border border-white/5">
+                      {isBypass ? "Entrada" : "Techo Limitador"}
+                    </span>
+                  </div>
+                  <div className="relative w-24 h-24 flex items-center justify-center">
+                    <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                      <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="7" />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="38"
+                        fill="none"
+                        stroke="url(#gauge2Grad)"
+                        strokeWidth="7"
+                        strokeDasharray="238.7"
+                        strokeDashoffset={238.7 - (238.7 * tpPercent) / 100}
+                        strokeLinecap="round"
+                      />
+                      <defs>
+                        <linearGradient id="gauge2Grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#2DD4BF" />
+                          <stop offset="70%" stopColor="#EC4899" />
+                          <stop offset="100%" stopColor="#F97316" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-base sm:text-lg font-black font-mono text-white">
+                        {displayTp.toFixed(1)}
+                      </span>
+                      <span className="text-[9px] text-[#D946EF] font-mono">dBTP</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-center gap-2 mt-2 font-mono text-[9.5px]">
+                    <span className="text-neutral-400">
+                      Orig: <strong className="text-white">{rawInputTp.toFixed(2)}</strong>
+                    </span>
+                    <span className="text-neutral-500">•</span>
+                    <span className="text-[#D946EF]">
+                      Techo: <strong className="text-[#D946EF]">{ceiling.toFixed(2)} dBTP</strong>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 7. MASTERIZAR BUTTON + EAR FATIGUE SHIELD */}
+              <div className="p-4 sm:p-5 bg-[#231533] border-b border-white/5 flex flex-col gap-3">
+                <button
+                  onClick={handleMasterizar}
+                  disabled={isMasteringScan || isAnalyzing}
+                  className="w-full min-h-[58px] px-6 py-3.5 rounded-[20px] font-mono text-sm sm:text-base font-black tracking-widest uppercase transition-all flex items-center justify-center gap-3 shadow-[0_0_35px_rgba(217,70,239,0.45)] active:scale-98 border border-white/20 bg-gradient-to-r from-[#D946EF] via-[#F43F5E] to-[#F97316] text-white hover:brightness-110"
+                >
+                  {isMasteringScan ? (
+                    <>
+                      <IconRefreshCw className="w-5 h-5 animate-spin text-white" />
+                      <span>CALIBRANDO...</span>
+                    </>
+                  ) : (
+                    <>
+                      <IconZap className="w-5 h-5 text-white" />
+                      <span>MASTERIZAR ({currentPreset.name.replace(/^\d+\.\s*/, "")})</span>
+                    </>
+                  )}
+                </button>
+
+                {isMasteringScan && (
+                  <div className="p-3.5 rounded-[18px] bg-[#1a0f26] border border-[#D946EF]/40 shadow-inner flex flex-col gap-2">
+                    <div className="flex items-center justify-between text-xs font-mono">
+                      <span className="text-[#2DD4BF] font-bold flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-[#2DD4BF] animate-ping" />
+                        {scanStepText}
+                      </span>
+                      <span className="text-[#F97316] font-bold">{scanProgress}%</span>
+                    </div>
+                    <div className="w-full h-2.5 bg-neutral-900 rounded-full overflow-hidden border border-white/5">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#2DD4BF] via-[#D946EF] to-[#F97316] transition-all duration-300 ease-out"
+                        style={{ width: `${scanProgress}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-3.5 rounded-[20px] bg-[#2D1D42]/90 border border-white/5 shadow-md flex flex-col gap-2">
+                  <div className="flex items-center justify-between text-xs font-mono">
+                    <span className="text-white font-bold">Corrector de Fatiga Auditiva</span>
+                    {analysis?.isAIGenerated ? (
+                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#D946EF]/30 to-[#F43F5E]/30 text-[#D946EF] border border-[#D946EF]/50 font-bold">
+                        {analysis.earFatigueShield.frequencyHz} Hz ({analysis.earFatigueShield.reductionDb} dB)
+                      </span>
+                    ) : analysis?.earFatigueShield.detected ? (
+                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#F97316]/30 to-[#D946EF]/30 text-[#F97316] border border-[#F97316]/50 font-bold">
+                        {analysis.earFatigueShield.reductionDb} dB en {analysis.earFatigueShield.frequencyHz} Hz
+                      </span>
+                    ) : (
+                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#2DD4BF]/20 to-[#3B82F6]/20 text-[#2DD4BF] border border-[#2DD4BF]/40 font-bold">
+                        0 dB
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] font-mono text-neutral-300">
+                    {analysis?.earFatigueShield.diagnosis ?? "Espectro balanceado."}
+                  </p>
+
+                  <div className="pt-2 border-t border-white/5 flex flex-wrap items-center justify-between text-[10px] font-mono text-neutral-400 gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#2DD4BF]" />
+                      <span className="text-[#2DD4BF] font-bold">
+                        Estéreo &gt;250Hz ({(analysis?.stereoCorrelation ?? 1) < 0.35 ? Math.min(1.05, stereoWidth) : stereoWidth}x • Fase {analysis?.stereoCorrelation ?? "1.00"})
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setAiRescueMode(!aiRescueMode)}
+                        className={`px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 ${
+                          aiRescueMode
+                            ? "bg-gradient-to-r from-[#D946EF]/30 to-[#F43F5E]/30 text-[#F9A8D4] border-[#D946EF]/70 font-bold shadow-[0_0_12px_rgba(217,70,239,0.35)]"
+                            : "bg-white/5 text-neutral-300 border-white/15 hover:border-white/30"
+                        }`}
+                        title="Aplica filtro paso bajo suave en 16 kHz y limpieza de medios-graves en 280 Hz (-1.2 dB) para audio generado por IA"
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            aiRescueMode ? "bg-[#D946EF] animate-pulse" : "bg-neutral-500"
+                          }`}
+                        />
+                        <span>Rescate Audio IA (Suno/Udio): {aiRescueMode ? "ON" : "OFF"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setAutoOutroFade(!autoOutroFade)}
+                        className={`px-2.5 py-1 rounded-full border transition-all ${
+                          autoOutroFade
+                            ? "bg-[#2DD4BF]/20 text-[#2DD4BF] border-[#2DD4BF]/50 font-bold"
+                            : "bg-white/5 text-neutral-400 border-white/10"
+                        }`}
+                        title="Se desactiva automáticamente si la pista tiene cola natural al final"
+                      >
+                        Auto-Outro Fade: {autoOutroFade ? "ON" : "OFF"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 8. 18 GENRE PRESETS */}
+              <div className="p-4 sm:p-5 bg-[#26173b]/90 border-b border-white/5 flex flex-col gap-3">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-white font-bold uppercase tracking-wider flex items-center gap-2">
+                    <IconSliders className="w-3.5 h-3.5 text-[#2DD4BF]" />
+                    18 Presets por Género
+                  </span>
+                  <span className="text-[10px] text-[#F97316] font-bold">
+                    {currentPreset.targetLufs} LUFS
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {GENRE_PRESETS.map((p) => {
+                    const isSelected = p.id === selectedPresetId;
+                    return (
+                      <button
+                        key={p.id}
+                        onClick={() => applyGenrePreset(p, analysis)}
+                        className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold font-mono transition-all flex items-center gap-1.5 shadow-md active:scale-95 ${
+                          isSelected
+                            ? "bg-gradient-to-r from-[#D946EF] via-[#EC4899] to-[#F97316] text-white border border-white/30 shadow-[0_0_18px_rgba(217,70,239,0.5)]"
+                            : "bg-[#362150] hover:bg-[#432964] text-neutral-300 border border-white/5"
+                        }`}
+                      >
+                        <span>{p.name.replace(/^\d+\.\s*/, "")}</span>
+                        <span className="text-[10px] opacity-75">({p.targetLufs})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 9. FINE MANUAL SLIDERS */}
+              <div className="p-4 sm:p-5 bg-[#231533]/90 border-b border-white/5 flex flex-col gap-4">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-white font-bold uppercase tracking-wider flex items-center gap-2">
+                    <IconSliders className="w-3.5 h-3.5 text-[#D946EF]" />
+                    Ajustes Manuales Finos
+                  </span>
+                  <span className="text-[10px] text-neutral-400">
+                    Sidechain 260 Hz • De-Esser 6.5k • Techo -1.0 dBTP
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div className="p-3.5 rounded-[20px] bg-[#2D1D42]/90 border border-white/5 flex flex-col gap-2 relative overflow-hidden shadow-md">
+                    <div className="flex justify-between items-center text-xs font-mono">
+                      <span className="text-neutral-200 font-semibold flex items-center gap-1.5">
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            analysis?.dspAdaptations.silkyAirBypass ? "bg-[#A3E635]" : "bg-[#2DD4BF]"
+                          }`}
+                        />
+                        Silky Air
+                      </span>
+                      <span
+                        className={`font-bold ${
+                          analysis?.dspAdaptations.silkyAirBypass ? "text-[#A3E635]" : "text-[#2DD4BF]"
+                        }`}
+                      >
+                        {silkyAir}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={silkyAir}
+                      onChange={(e) => setSilkyAir(parseInt(e.target.value, 10))}
+                      className="w-full h-2 rounded-full appearance-none bg-gradient-to-r from-[#2DD4BF] via-[#D946EF] to-[#F97316] cursor-pointer touch-pan-x [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_0_8px_#ffffff]"
+                    />
+                    <div className="flex justify-between text-[9px] text-neutral-400 font-mono">
+                      <span>0%</span>
+                      <span className="text-white font-bold">55%</span>
+                      <span>100%</span>
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-[20px] bg-[#2D1D42]/90 border border-white/5 flex flex-col gap-2 shadow-md">
+                    <div className="flex justify-between items-center text-xs font-mono">
+                      <span className="text-neutral-200 font-semibold flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-[#F97316]" />
+                        Techo True Peak
+                      </span>
+                      <span className="text-[#F97316] font-bold">{ceiling.toFixed(1)} dBTP</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={-2.0}
+                      max={-0.1}
+                      step={0.1}
+                      value={ceiling}
+                      onChange={(e) => setCeiling(parseFloat(e.target.value))}
+                      className="w-full h-2 rounded-full appearance-none bg-gradient-to-r from-[#2DD4BF] via-[#D946EF] to-[#F97316] cursor-pointer touch-pan-x [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_0_8px_#ffffff]"
+                    />
+                    <div className="flex justify-between text-[9px] text-neutral-400 font-mono">
+                      <span>-2.0 dB</span>
+                      <span className="text-white font-bold">-1.0 dB</span>
+                      <span>-0.1 dB</span>
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-[20px] bg-[#2D1D42]/90 border border-white/5 flex flex-col gap-2 shadow-md">
+                    <div className="flex justify-between items-center text-xs font-mono">
+                      <span className="text-neutral-200 font-semibold flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-[#D946EF]" />
+                        Presencia Vocal (2.8k)
+                      </span>
+                      <span className="text-[#D946EF] font-bold">+{vocalPresence.toFixed(1)} dB</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={maxEqRange}
+                      step={0.1}
+                      value={vocalPresence}
+                      onChange={(e) => setVocalPresence(parseFloat(e.target.value))}
+                      className="w-full h-2 rounded-full appearance-none bg-gradient-to-r from-[#2DD4BF] via-[#D946EF] to-[#F97316] cursor-pointer touch-pan-x [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_0_8px_#ffffff]"
+                    />
+                    <div className="flex justify-between text-[9px] text-neutral-400 font-mono">
+                      <span>0 dB</span>
+                      <span>+{maxEqRange.toFixed(1)} dB</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 10. EXPORT BAR (24-BIT WAV & 24-BIT VERBATIM FLAC HQ) */}
+              <footer className="p-4 sm:p-5 bg-gradient-to-t from-[#1b1028] to-[#26173b] rounded-b-[24px] flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-[11px] font-mono text-neutral-400">
+                  <span className="w-2 h-2 rounded-full bg-[#2DD4BF]" />
+                  <span>Exportación Studio 24-Bit • PCM WAV &amp; FLAC Verbatim</span>
+                </div>
+
+                <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <button
+                    onClick={() => handleExportWav("wav")}
+                    disabled={isExporting}
+                    className="min-h-[46px] px-4 py-2.5 rounded-[16px] bg-gradient-to-r from-[#2DD4BF] via-[#3B82F6] to-[#D946EF] hover:brightness-110 text-white font-mono font-bold text-xs sm:text-sm tracking-wider uppercase shadow-[0_0_20px_rgba(45,212,191,0.4)] active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {isExporting && exportingFormat === "wav" ? (
+                      <>
+                        <IconRefreshCw className="w-4 h-4 animate-spin text-white" />
+                        <span>EXPORTANDO...</span>
+                      </>
+                    ) : (
+                      <>
+                        <IconDownload className="w-4 h-4 text-white" />
+                        <span>DESCARGAR WAV (24-BIT)</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => handleExportWav("flac")}
+                    disabled={isExporting}
+                    className="min-h-[46px] px-4 py-2.5 rounded-[16px] bg-[#362150] hover:bg-[#432964] border border-[#2DD4BF]/40 text-[#2DD4BF] font-mono font-bold text-xs tracking-wider uppercase active:scale-95 transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    title="FLAC 24-bit sin pérdida compatible con distribuidoras"
+                  >
+                    {isExporting && exportingFormat === "flac" ? (
+                      <>
+                        <IconRefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        <span>EXPORTANDO...</span>
+                      </>
+                    ) : (
+                      <>
+                        <IconDownload className="w-3.5 h-3.5" />
+                        <span>FLAC 24-BIT HQ</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </footer>
+            </div>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
