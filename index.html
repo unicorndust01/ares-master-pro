@@ -1657,7 +1657,7 @@
             this.deEsserFilter = ctx.createBiquadFilter();
             this.deEsserFilter.type = "peaking";
             this.deEsserFilter.frequency.value = 7200;
-            this.deEsserFilter.Q.value = 3.5;
+            this.deEsserFilter.Q.value = 3.2;
             this.deEsserFilter.gain.value = 0.0;
 
             this.highShelfFilter = ctx.createBiquadFilter();
@@ -1673,10 +1673,9 @@
             this.aiUltraLowpass.frequency.value = 22000;
             this.aiUltraLowpass.Q.value = 0.707;
 
-            // Pure-Phase Mid/Side Matrix (No parallel crossover filters = zero 250Hz phase hollowing)
+            // Phase-Linear Mid/Side Matrix
             this.stereoSplitter = ctx.createChannelSplitter(2);
             this.stereoMerger = ctx.createChannelMerger(2);
-
             this.midGainL = ctx.createGain();
             this.midGainR = ctx.createGain();
             this.sideGainL = ctx.createGain();
@@ -1691,10 +1690,10 @@
             this.makeupGainNode.gain.value = 1.0;
 
             this.safetyLimiter = ctx.createDynamicsCompressor();
-            this.safetyLimiter.attack.value = 0.002;
-            this.safetyLimiter.release.value = 0.06;
-            this.safetyLimiter.knee.value = 2;
-            this.safetyLimiter.ratio.value = 12;
+            this.safetyLimiter.attack.value = 0.001;
+            this.safetyLimiter.release.value = 0.05;
+            this.safetyLimiter.knee.value = 0;
+            this.safetyLimiter.ratio.value = 20;
 
             this.subCut1.connect(this.subCut2);
             this.subCut2.connect(this.bassBodyFilter);
@@ -1760,7 +1759,7 @@
 
           const aiActive = Boolean(params.aiRescueMode);
           this.aiMudCutFilter.gain.setTargetAtTime(aiActive ? -1.2 : 0.0, now, 0.015);
-          this.aiUltraLowpass.frequency.setTargetAtTime(aiActive ? 16000 : 22000, now, 0.015);
+          this.aiUltraLowpass.frequency.setTargetAtTime(aiActive ? 17500 : 22000, now, 0.015);
 
           const vocalClarityBoost = lowEnergyPct >= 28 && highEnergyPct < 28 ? 0.6 : 0.0;
           const baseVocal =
@@ -1770,7 +1769,7 @@
           const hasFatigue = analysis?.earFatigueShield?.detected ?? false;
           let effectiveDeHarsh = 0.0;
           if (hasFatigue) {
-            effectiveDeHarsh = Math.max(-1.8, analysis?.earFatigueShield?.reductionDb ?? -0.8);
+            effectiveDeHarsh = Math.max(-1.5, analysis?.earFatigueShield?.reductionDb ?? -0.6);
             if (
               analysis?.earFatigueShield?.frequencyHz &&
               analysis.earFatigueShield.frequencyHz > 2500 &&
@@ -1783,7 +1782,7 @@
               );
             }
           } else if (params.deHarshGainDb !== 0) {
-            effectiveDeHarsh = Math.max(-2.0, params.deHarshGainDb);
+            effectiveDeHarsh = Math.max(-1.5, params.deHarshGainDb);
           }
           this.deHarshFilter.gain.setTargetAtTime(effectiveDeHarsh, now, 0.015);
 
@@ -1794,8 +1793,7 @@
             0,
             Math.min(1.0, silkyPct * 0.75 + Math.max(0, highShelfDb) * 0.25)
           );
-          // Ultra-gentle sibilance tame (-0.45 dB max at 7.2 kHz) so female vocals never lose air
-          const deEsserGain = airDrive > 0.35 ? -((airDrive - 0.35) * 0.7) : 0.0;
+          const deEsserGain = airDrive > 0.35 ? -(airDrive - 0.35) * 0.7 : 0.0;
           this.deEsserFilter.gain.setTargetAtTime(deEsserGain, now, 0.015);
 
           this.highShelfFilter.gain.setTargetAtTime(highShelfDb, now, 0.015);
@@ -1832,25 +1830,63 @@
           this.safetyLimiter.threshold.setTargetAtTime(params.ceilingDb ?? -1.0, now, 0.015);
         }
 
-        getLiveGainReductionDb() {
-          if (!this.graphInitialized || this.isBypass || !this.isPlaying) return 0.0;
-          const limRed = this.safetyLimiter ? Number(this.safetyLimiter.reduction || 0) : 0;
-          const compRed = this.glueCompressor ? Number(this.glueCompressor.reduction || 0) : 0;
-          return Math.max(-12.0, Math.min(0.0, limRed + compRed));
-        }
-
         updateLiveFade(autoOutroFade, currentTime, duration) {
           if (!this.liveFadeGain || !this.ctx) return;
           const now = this.ctx.currentTime;
+
+          // Suno Post-Minute-2 Drift Recovery (Live Preview): restores buried vocals, air & volume after 120s
+          const aiActive = Boolean(this.currentParams?.aiRescueMode) && !this.isBypass;
+          let driftFactor = 0.0;
+          if (aiActive && duration > 125 && currentTime > 110) {
+            driftFactor = Math.min(1.0, Math.max(0.0, (currentTime - 110) / 35));
+          }
+
+          if (this.graphInitialized && this.currentParams) {
+            const lowEnergyPct = this.currentAnalysis?.spectralBalance?.lowEnergyPercent ?? 20;
+            const highEnergyPct = this.currentAnalysis?.spectralBalance?.highEnergyPercent ?? 20;
+            const vocalClarityBoost = lowEnergyPct >= 28 && highEnergyPct < 28 ? 0.6 : 0.0;
+            const baseVocal = this.currentParams.isMicroPolish
+              ? 0.0
+              : Math.max(-1.0, Math.min(1.5, this.currentParams.vocalPresenceDb));
+            const temporalVocalLift = driftFactor * 1.35;
+            this.vocalFilter.gain.setTargetAtTime(
+              baseVocal + vocalClarityBoost + temporalVocalLift,
+              now,
+              0.08
+            );
+
+            const hasFatigue = this.currentAnalysis?.earFatigueShield?.detected ?? false;
+            const baseHighShelf =
+              this.currentParams.highGainDb !== 0
+                ? this.currentParams.highGainDb
+                : highEnergyPct <= 28 || !hasFatigue
+                ? 0.9
+                : 0.4;
+            const temporalAirLift = driftFactor * 1.45;
+            this.highShelfFilter.gain.setTargetAtTime(baseHighShelf + temporalAirLift, now, 0.08);
+
+            const currentLufs = this.currentAnalysis?.integratedLufs ?? -14.0;
+            const isPre = this.currentAnalysis?.isPreMastered ?? false;
+            const isLoudnessLocked =
+              this.currentParams.smartLoudnessLock ||
+              (isPre && currentLufs >= -13.5 && currentLufs <= -7.0);
+            const baseGainDb = isLoudnessLocked
+              ? 0.0
+              : Math.max(0.0, Math.min(7.5, this.currentParams.targetLufs - currentLufs));
+            const temporalVolumeDb = driftFactor * 1.65;
+            const makeupLinear = Math.pow(10, (baseGainDb + temporalVolumeDb) / 20);
+            this.makeupGainNode.gain.setTargetAtTime(makeupLinear, now, 0.08);
+          }
+
           if (!autoOutroFade || duration <= 2.5) {
             this.liveFadeGain.gain.setTargetAtTime(1.0, now, 0.02);
             return;
           }
 
-          const fadeStart = duration - 2.5;
+          const fadeStart = duration - 1.2;
           if (currentTime >= fadeStart) {
-            const progress = Math.min(1.0, Math.max(0, (currentTime - fadeStart) / 2.5));
-            const fadeGain = Math.pow(1 - progress, 2.2);
+            const progress = Math.min(1.0, Math.max(0, (currentTime - fadeStart) / 1.2));
+            const fadeGain = Math.pow(1 - progress, 2.0);
             this.liveFadeGain.gain.setTargetAtTime(fadeGain, now, 0.02);
           } else {
             this.liveFadeGain.gain.setTargetAtTime(1.0, now, 0.02);
@@ -2167,6 +2203,7 @@
           }
 
           let currentGain = 1.0;
+          let minGainApplied = 1.0;
           for (let i = 0; i < length; i++) {
             let futurePeak = peakEnvelope[i];
             const endWin = Math.min(length - 1, i + lookaheadSamples);
@@ -2181,6 +2218,8 @@
             } else {
               currentGain = releaseCoeff * currentGain + (1 - releaseCoeff) * desiredGain;
             }
+
+            if (currentGain < minGainApplied) minGainApplied = currentGain;
 
             const outL = ch0[i] * currentGain;
             ch0[i] =
@@ -2197,6 +2236,7 @@
             }
           }
 
+          MasteringEngine.lastMaxGrDb = 20 * Math.log10(Math.max(0.1, minGainApplied));
           return buffer;
         }
 
@@ -2290,7 +2330,7 @@
           const hasFatigue = analysis?.earFatigueShield?.detected ?? false;
           let effectiveDeHarsh = 0.0;
           if (hasFatigue) {
-            effectiveDeHarsh = Math.max(-1.8, analysis?.earFatigueShield?.reductionDb ?? -0.8);
+            effectiveDeHarsh = Math.max(-1.5, analysis?.earFatigueShield?.reductionDb ?? -0.6);
             if (
               analysis?.earFatigueShield?.frequencyHz &&
               analysis.earFatigueShield.frequencyHz > 2500 &&
@@ -2299,7 +2339,7 @@
               deHarsh.frequency.value = analysis.earFatigueShield.frequencyHz;
             }
           } else if (params.deHarshGainDb !== 0) {
-            effectiveDeHarsh = Math.max(-2.0, params.deHarshGainDb);
+            effectiveDeHarsh = Math.max(-1.5, params.deHarshGainDb);
           }
           deHarsh.gain.value = effectiveDeHarsh;
 
@@ -2313,8 +2353,8 @@
           const deEsser = offlineCtx.createBiquadFilter();
           deEsser.type = "peaking";
           deEsser.frequency.value = 7200;
-          deEsser.Q.value = 3.5;
-          deEsser.gain.value = airDrive > 0.35 ? -((airDrive - 0.35) * 0.7) : 0.0;
+          deEsser.Q.value = 3.2;
+          deEsser.gain.value = airDrive > 0.35 ? -(airDrive - 0.35) * 0.7 : 0.0;
 
           const highShelf = offlineCtx.createBiquadFilter();
           highShelf.type = "highshelf";
@@ -2330,6 +2370,24 @@
           aiUltraLowpass.type = "lowpass";
           aiUltraLowpass.frequency.value = aiActive ? 17500 : 22000;
           aiUltraLowpass.Q.value = 0.707;
+
+          // Suno Post-Minute-2 Drift Guard (unburies vocals, high air & restores level drop after 2:00)
+          const durationSec = length / sampleRate;
+          if (aiActive && durationSec > 125) {
+            const tRampStart = 110;
+            const tRampFull = Math.min(durationSec - 1, 145);
+
+            vocalPresence.gain.setValueAtTime(vocalPresence.gain.value, 0);
+            vocalPresence.gain.setValueAtTime(vocalPresence.gain.value, tRampStart);
+            vocalPresence.gain.linearRampToValueAtTime(
+              vocalPresence.gain.value + 1.35,
+              tRampFull
+            );
+
+            highShelf.gain.setValueAtTime(highShelf.gain.value, 0);
+            highShelf.gain.setValueAtTime(highShelf.gain.value, tRampStart);
+            highShelf.gain.linearRampToValueAtTime(highShelf.gain.value + 1.45, tRampFull);
+          }
 
           source.connect(subCut1);
           subCut1.connect(subCut2);
@@ -2347,7 +2405,7 @@
           source.start(0);
           const renderedBuffer = await offlineCtx.startRendering();
 
-          // Pure-Phase Mid/Side Stereo Matrix (Zero parallel crossover phase shift)
+          // Global Sub-Bass Mono Centering (< 120 Hz) + Phase-Linear Mid/Side Width
           if (numChannels >= 2) {
             const left = renderedBuffer.getChannelData(0);
             const right = renderedBuffer.getChannelData(1);
@@ -2355,13 +2413,29 @@
             const rawWidth = params.stereoWidth ?? 1.08;
             const width = phaseCorr < 0.35 ? Math.min(1.05, rawWidth) : rawWidth;
 
+            const fc = 120;
+            const w0 = (2 * Math.PI * fc) / sampleRate;
+            const cosw0 = Math.cos(w0);
+            const alpha = Math.sin(w0) / (2 * 0.707);
+            const a0 = 1 + alpha;
+            const a1 = (-2 * cosw0) / a0;
+            const a2 = (1 - alpha) / a0;
+
+            const lpB0 = ((1 - cosw0) / 2) / a0;
+            const lpB1 = (1 - cosw0) / a0;
+            const lpB2 = ((1 - cosw0) / 2) / a0;
+
+            const subL = applyBiquadFilter(left, lpB0, lpB1, lpB2, a1, a2);
+            const subR = applyBiquadFilter(right, lpB0, lpB1, lpB2, a1, a2);
+
             for (let i = 0; i < length; i++) {
-              const l = left[i];
-              const r = right[i];
-              const mid = 0.5 * (l + r);
-              const side = 0.5 * (l - r) * width;
-              left[i] = mid + side;
-              right[i] = mid - side;
+              const subMid = 0.5 * (subL[i] + subR[i]);
+              const topL = left[i] - subL[i];
+              const topR = right[i] - subR[i];
+              const topMid = 0.5 * (topL + topR);
+              const topSide = 0.5 * (topL - topR) * width;
+              left[i] = subMid + topMid + topSide;
+              right[i] = subMid + topMid - topSide;
             }
           }
 
@@ -2395,11 +2469,56 @@
             }
           }
 
+          // Adaptive Post-Minute-2 Volume Drop Recovery for Suno tracks
+          if (aiActive && length / sampleRate > 125) {
+            const refEndSample = Math.min(length, Math.floor(sampleRate * 105));
+            const lateStartSample = Math.floor(sampleRate * 120);
+            if (lateStartSample < length - sampleRate) {
+              let refSq = 0;
+              let lateSq = 0;
+              const step = Math.max(1, Math.floor(sampleRate / 200));
+              let refCount = 0;
+              let lateCount = 0;
+
+              for (let c = 0; c < numChannels; c++) {
+                const d = renderedBuffer.getChannelData(c);
+                for (let i = Math.floor(sampleRate * 15); i < refEndSample; i += step) {
+                  refSq += d[i] * d[i];
+                  refCount++;
+                }
+                for (let i = lateStartSample; i < length; i += step) {
+                  lateSq += d[i] * d[i];
+                  lateCount++;
+                }
+              }
+
+              const refRms = Math.sqrt(refSq / (refCount || 1));
+              const lateRms = Math.sqrt(lateSq / (lateCount || 1));
+              const dropDb =
+                refRms > 0.001 && lateRms > 0.0005 ? 20 * Math.log10(refRms / lateRms) : 0;
+              const recoveryDb = Math.max(1.2, Math.min(2.6, dropDb > 0.4 ? dropDb * 0.85 : 1.5));
+              const targetMult = Math.pow(10, recoveryDb / 20);
+
+              const rampStart = Math.floor(sampleRate * 110);
+              const rampEnd = Math.min(length, Math.floor(sampleRate * 145));
+              const rampLen = Math.max(1, rampEnd - rampStart);
+
+              for (let c = 0; c < numChannels; c++) {
+                const d = renderedBuffer.getChannelData(c);
+                for (let i = rampStart; i < length; i++) {
+                  const t = i >= rampEnd ? 1.0 : (i - rampStart) / rampLen;
+                  const smoothT = t * t * (3 - 2 * t);
+                  d[i] *= 1.0 + (targetMult - 1.0) * smoothT;
+                }
+              }
+            }
+          }
+
           const ceilingLinear = Math.pow(10, (params.ceilingDb ?? -1.0) / 20);
           MasteringEngine.applyTransparentLookaheadLimiter(renderedBuffer, ceilingLinear);
 
-          if (params.autoOutroFade) {
-            MasteringEngine.applyAutoOutroFade(renderedBuffer, 2.5);
+          if (params.autoOutroFade && !analysis?.naturalTailDetected) {
+            MasteringEngine.applyAutoOutroFade(renderedBuffer, 1.2);
           }
           MasteringEngine.removeDcOffset(renderedBuffer);
 
@@ -2426,10 +2545,10 @@
         static async renderMasterMp3(buffer, params, analysis) {
           const renderedBuffer = await MasteringEngine.renderSingleVariation(buffer, params, analysis);
           await new Promise((r) => setTimeout(r, 20));
-          return audioBufferToMp3Blob(renderedBuffer);
+          return await audioBufferToMp3Blob(renderedBuffer);
         }
 
-        static applyAutoOutroFade(buffer, durationSeconds = 2.5) {
+        static applyAutoOutroFade(buffer, durationSeconds = 1.2) {
           const sampleRate = buffer.sampleRate;
           const numChannels = buffer.numberOfChannels;
           const length = buffer.length;
@@ -2440,7 +2559,7 @@
             const data = buffer.getChannelData(c);
             for (let i = 0; i < fadeSamples; i++) {
               const progress = i / fadeSamples;
-              const gain = Math.pow(1 - progress, 2.2);
+              const gain = Math.pow(1 - progress, 2.0);
               data[startSample + i] *= gain;
             }
           }
@@ -2532,6 +2651,7 @@
         lufs: -14.0,
         truePeak: -1.0,
       };
+      MasteringEngine.lastMaxGrDb = 0.0;
 
       // ============================================================================
       // 6. MAIN APPLICATION COMPONENT (Ares Master Pro)
@@ -2548,14 +2668,14 @@
         const [isExporting, setIsExporting] = useState(false);
         const [exportingFormat, setExportingFormat] = useState(null);
         const [autoMasterApplied, setAutoMasterApplied] = useState(false);
-        const [bassMonoHz, setBassMonoHz] = useState(250);
+        const [bassMonoHz, setBassMonoHz] = useState(120);
         const [autoOutroFade, setAutoOutroFade] = useState(true);
         const [stereoWidth, setStereoWidth] = useState(1.08);
         const [aiRescueMode, setAiRescueMode] = useState(false);
+        const [liveGrDb, setLiveGrDb] = useState(0.0);
 
         const [measuredMasterLufs, setMeasuredMasterLufs] = useState(null);
         const [measuredMasterTp, setMeasuredMasterTp] = useState(null);
-        const [liveGrDb, setLiveGrDb] = useState(0.0);
 
         const [isMasteringScan, setIsMasteringScan] = useState(false);
         const [scanStepText, setScanStepText] = useState("");
@@ -2751,7 +2871,7 @@
             setSilkyAir(35);
             setGlueRatio(1.0);
             setCeiling(-1.0);
-            setBassMonoHz(250);
+            setBassMonoHz(120);
             setStereoWidth(1.08);
           } else if (isMicro) {
             if (needsAir) {
@@ -3042,7 +3162,7 @@
                   compEnabled: !isMicro && preset.compEnabled,
                   softClipDrive: preset.softClipDrive,
                   stereoWidth: savedSettings?.stereoWidth ?? 1.08,
-                  bassMonoHz: savedSettings?.bassMonoHz ?? 250,
+                  bassMonoHz: savedSettings?.bassMonoHz ?? 120,
                   autoOutroFade: resolvedAutoFade,
                   aiRescueMode: resolvedAiRescue,
                   silkyAirPercent: savedSettings?.silkyAir ?? 55,
@@ -3196,7 +3316,7 @@
           setCeiling(-1.0);
           setGlueRatio(1.25);
           setStereoWidth(1.08);
-          setBassMonoHz(250);
+          setBassMonoHz(120);
           setAutoOutroFade(true);
           setAiRescueMode(false);
           setIsBypass(false);
@@ -3313,7 +3433,7 @@
               setBassBodyGain(bassAllowed ? 0.8 : 0.0);
               setDeHarshManual(-0.8);
               setHighGain(1.2);
-              setBassMonoHz(250);
+              setBassMonoHz(120);
               setStereoWidth(1.08);
             } else {
               setSilkyAir(analysis.dspAdaptations.silkyAirAutoPercent);
@@ -3335,12 +3455,13 @@
           }, 2000);
         };
 
+        // 60 FPS Reactive Canvas Waveform + Real-Time Logarithmic Frequency Analyzer
         useEffect(() => {
           const timeDomainData = new Uint8Array(512);
           const freqDomainData = new Uint8Array(256);
           const smoothedSpecBins = new Float32Array(64);
           const smoothedEqOffsets = new Float32Array(5);
-          let lastGrSampleTime = 0;
+          let grFrameSkip = 0;
 
           const drawSmoothSpline = (ctx, points) => {
             if (!points.length) return;
@@ -3373,18 +3494,20 @@
                 setIsPlaying(playing);
               }
 
-              const nowPerf = performance.now();
-              if (nowPerf - lastGrSampleTime > 60) {
-                const currentGr = engineRef.current.getLiveGainReductionDb();
-                setLiveGrDb(currentGr);
-                lastGrSampleTime = nowPerf;
-              }
-
               engineRef.current.updateLiveFade(
                 dsp.autoOutroFade,
                 currentTimeRef.current,
                 durationRef.current
               );
+
+              grFrameSkip++;
+              if (grFrameSkip % 4 === 0) {
+                const rawRed =
+                  playing && !dsp.isBypass && engineRef.current.safetyLimiter
+                    ? engineRef.current.safetyLimiter.reduction || 0
+                    : 0;
+                setLiveGrDb(Number(Math.max(-6.0, Math.min(0.0, rawRed)).toFixed(1)));
+              }
 
               let liveRmsPulse = 0;
               let liveBassPulse = 0;
@@ -3545,6 +3668,7 @@
                 }
               }
 
+              // Real-Time Logarithmic Frequency Analyzer & Active EQ Curve Canvas
               const specCanvas = spectrumCanvasRef.current;
               if (specCanvas) {
                 const dpr = window.devicePixelRatio || 1;
@@ -3642,23 +3766,32 @@
                   const pxPerDb = (sH * 0.38) / 3.5;
 
                   const silkyPct = (dsp.silkyAir ?? 55) / 100;
-                  const highShelfDb = dsp.highGain !== 0 ? dsp.highGain : 0.8;
+                  const highShelfDb = dsp.highGain !== 0 ? dsp.highGain : 0.9;
                   const airDrive = Math.max(
                     0,
                     Math.min(1.0, silkyPct * 0.75 + Math.max(0, highShelfDb) * 0.25)
                   );
-                  const deEsserCut = airDrive > 0.05 ? -(1.0 + airDrive * 1.0) : 0.0;
+                  const deEsserCut = airDrive > 0.35 ? -(airDrive - 0.35) * 0.7 : 0.0;
                   const activeFatigueCut =
                     dsp.deHarshManual !== 0 ? dsp.deHarshManual : dsp.fatigueReductionDb;
+
+                  const post2MinActive =
+                    dsp.aiRescueMode &&
+                    !dsp.isBypass &&
+                    durationRef.current > 125 &&
+                    currentTimeRef.current > 110;
+                  const post2Lift = post2MinActive
+                    ? Math.min(1.0, (currentTimeRef.current - 110) / 35)
+                    : 0;
 
                   const targetNodeDbs = dsp.isBypass
                     ? [0, 0, 0, 0, 0]
                     : [
                         Math.max(-3.0, Math.min(3.2, dsp.bassBodyGain + dsp.lowGain)),
                         dsp.aiRescueMode ? -1.2 : 0.0,
-                        Math.max(-2.0, Math.min(3.0, dsp.vocalPresence)),
+                        Math.max(-2.0, Math.min(3.2, dsp.vocalPresence + post2Lift * 1.35)),
                         Math.max(-3.2, Math.min(0.0, activeFatigueCut + deEsserCut * 0.65)),
-                        Math.max(-1.5, Math.min(3.4, silkyPct * 1.5 + dsp.highGain)),
+                        Math.max(-1.5, Math.min(3.6, silkyPct * 1.4 + dsp.highGain + post2Lift * 1.45)),
                       ];
 
                   for (let n = 0; n < 5; n++) {
@@ -3669,7 +3802,7 @@
                     { x: freqToX(52), y: baselineY - smoothedEqOffsets[0] * pxPerDb, label: "Sub 55Hz" },
                     { x: freqToX(280), y: baselineY - smoothedEqOffsets[1] * pxPerDb, label: "280Hz" },
                     { x: freqToX(2800), y: baselineY - smoothedEqOffsets[2] * pxPerDb, label: "Voz 2.8k" },
-                    { x: freqToX(5600), y: baselineY - smoothedEqOffsets[3] * pxPerDb, label: "De-Ess 6.5k" },
+                    { x: freqToX(5600), y: baselineY - smoothedEqOffsets[3] * pxPerDb, label: "De-Ess 7.2k" },
                     { x: freqToX(13500), y: baselineY - smoothedEqOffsets[4] * pxPerDb, label: "Aire 14k" },
                   ];
 
@@ -3678,7 +3811,7 @@
                     ...eqNodes,
                     {
                       x: sW,
-                      y: dsp.aiRescueMode && !dsp.isBypass ? baselineY + 12 : eqNodes[4].y,
+                      y: dsp.aiRescueMode && !dsp.isBypass ? baselineY + 10 : eqNodes[4].y,
                     },
                   ];
 
@@ -3751,6 +3884,7 @@
           };
         }, [isPlaying]);
 
+        // Touch / Pointer Scrubbing on Waveform
         const seekFromPointer = (e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           const clickX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
@@ -3808,6 +3942,7 @@
           isDraggingPlayhead.current = false;
         };
 
+        // Playback Controls with guaranteed AudioContext.resume()
         const togglePlay = async () => {
           if (!engineRef.current) return;
           await engineRef.current.unlockMobileAudio();
@@ -3835,6 +3970,7 @@
           engineRef.current.setBypass(nextBypass);
         };
 
+        // Direct Offline Export (24-Bit WAV, 24-Bit VERBATIM FLAC HQ & 320 kbps MP3)
         const handleExportWav = async (format = "wav") => {
           if (!engineRef.current) return;
           const buffer = engineRef.current.getBuffer();
@@ -3881,12 +4017,14 @@
               smartLoudnessLock: isLoudnessLocked,
             };
 
-            const downloadBlob =
-              format === "flac"
-                ? await MasteringEngine.renderMasterFlac(buffer, params, analysis)
-                : format === "mp3"
-                ? await MasteringEngine.renderMasterMp3(buffer, params, analysis)
-                : await MasteringEngine.renderMasterWav(buffer, params, analysis);
+            let downloadBlob;
+            if (format === "flac") {
+              downloadBlob = await MasteringEngine.renderMasterFlac(buffer, params, analysis);
+            } else if (format === "mp3") {
+              downloadBlob = await MasteringEngine.renderMasterMp3(buffer, params, analysis);
+            } else {
+              downloadBlob = await MasteringEngine.renderMasterWav(buffer, params, analysis);
+            }
 
             const lastM = MasteringEngine.lastMasterMetrics;
             setMeasuredMasterLufs(lastM.lufs);
@@ -3951,6 +4089,7 @@
           ? ceiling
           : rawInputTp;
         const tpPercent = Math.max(15, Math.min(98, Math.round(((displayTp + 3) / 3) * 100)));
+        const grBarPercent = Math.min(100, Math.round((Math.abs(liveGrDb) / 6.0) * 100));
 
         return (
           <div
@@ -3960,6 +4099,7 @@
             onDrop={handleDrop}
             className="min-h-screen w-full max-w-full overflow-x-hidden bg-gradient-to-b from-[#231533] via-[#1b1028] to-[#150c20] text-neutral-100 flex flex-col items-center justify-start p-2.5 sm:p-6 font-sans antialiased selection:bg-fuchsia-500/30 relative touch-manipulation"
           >
+            {/* Fullscreen Drag & Drop Overlay */}
             {isDragging && (
               <div className="fixed inset-0 z-50 bg-[#231533]/90 backdrop-blur-md border-4 border-dashed border-[#2DD4BF] flex flex-col items-center justify-center pointer-events-none transition-all">
                 <IconDisc className="w-16 h-16 text-[#2DD4BF] animate-spin mb-4 shadow-[0_0_20px_#2DD4BF]" />
@@ -3969,6 +4109,7 @@
               </div>
             )}
 
+            {/* Main Studio Container */}
             <div className="w-full max-w-2xl bg-[#2D1D42]/90 backdrop-blur-xl border border-white/5 rounded-[24px] shadow-[0_20px_60px_rgba(10,5,20,0.65)] overflow-visible flex flex-col relative">
               <div className="absolute top-0 right-10 w-56 h-32 bg-[#D946EF]/20 blur-3xl pointer-events-none" />
               <div className="absolute top-24 left-6 w-48 h-32 bg-gradient-to-b from-[#2DD4BF]/15 to-transparent blur-3xl pointer-events-none" />
@@ -4047,6 +4188,7 @@
                   </div>
                 </div>
 
+                {/* Active Track Banner */}
                 <div className="flex items-center justify-between px-3.5 py-2 rounded-full bg-[#1b1028]/90 border border-white/5 text-xs">
                   <div className="flex items-center gap-2 overflow-hidden">
                     <div className="w-2 h-2 rounded-full bg-[#D946EF] shadow-[0_0_8px_#D946EF]" />
@@ -4233,8 +4375,9 @@
                 </div>
               </div>
 
-              {/* 6. TWO CIRCULAR METERS (LUFS & TRUE PEAK) */}
+              {/* 6. TWO CIRCULAR METERS (LUFS & TRUE PEAK + LIVE GR METER) */}
               <div className="p-4 sm:p-5 border-b border-white/5 bg-[#231533]/80 grid grid-cols-2 gap-3.5">
+                {/* Gauge 1: LUFS */}
                 <div className="p-3.5 rounded-[20px] bg-[#2D1D42]/90 border border-white/5 shadow-lg flex flex-col items-center justify-between text-center relative overflow-hidden">
                   <div className="flex flex-col items-center gap-0.5 mb-1">
                     <span className="text-[11px] font-mono font-bold tracking-wider uppercase text-neutral-300">
@@ -4246,7 +4389,14 @@
                   </div>
                   <div className="relative w-24 h-24 flex items-center justify-center">
                     <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                      <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="7" />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="38"
+                        fill="none"
+                        stroke="rgba(255,255,255,0.08)"
+                        strokeWidth="7"
+                      />
                       <circle
                         cx="50"
                         cy="50"
@@ -4287,6 +4437,7 @@
                   </div>
                 </div>
 
+                {/* Gauge 2: True Peak + Live Gain Reduction (GR) Meter */}
                 <div className="p-3.5 rounded-[20px] bg-[#2D1D42]/90 border border-white/5 shadow-lg flex flex-col items-center justify-between text-center relative overflow-hidden">
                   <div className="flex flex-col items-center gap-0.5 mb-1">
                     <span className="text-[11px] font-mono font-bold tracking-wider uppercase text-neutral-300">
@@ -4298,7 +4449,14 @@
                   </div>
                   <div className="relative w-24 h-24 flex items-center justify-center">
                     <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                      <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="7" />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="38"
+                        fill="none"
+                        stroke="rgba(255,255,255,0.08)"
+                        strokeWidth="7"
+                      />
                       <circle
                         cx="50"
                         cy="50"
@@ -4325,37 +4483,23 @@
                       <span className="text-[9px] text-[#D946EF] font-mono">dBTP</span>
                     </div>
                   </div>
-                  <div className="flex items-center justify-center gap-2 mt-2 font-mono text-[9.5px]">
-                    <span className="text-neutral-400">
-                      Orig: <strong className="text-white">{rawInputTp.toFixed(2)}</strong>
-                    </span>
-                    <span className="text-neutral-500">•</span>
-                    <span className="text-[#D946EF]">
-                      Techo: <strong className="text-[#D946EF]">{ceiling.toFixed(2)} dBTP</strong>
-                    </span>
-                  </div>
-                  {/* Live Limiter Gain Reduction (GR) Bar */}
-                  <div className="w-full mt-2 pt-1.5 border-t border-white/5 flex flex-col gap-1">
+
+                  {/* Live Gain Reduction (GR) Bar */}
+                  <div className="w-full mt-1.5 flex flex-col gap-1">
                     <div className="flex items-center justify-between text-[9px] font-mono">
-                      <span className="text-neutral-400">GR Limitador</span>
+                      <span className="text-neutral-400">GR Limitador:</span>
                       <span
                         className={`font-bold ${
-                          Math.abs(liveGrDb) > 3.0
-                            ? "text-[#F97316]"
-                            : Math.abs(liveGrDb) > 0.1
-                            ? "text-[#2DD4BF]"
-                            : "text-neutral-400"
+                          liveGrDb < -0.2 ? "text-[#F97316]" : "text-[#2DD4BF]"
                         }`}
                       >
                         {liveGrDb.toFixed(1)} dB
                       </span>
                     </div>
-                    <div className="w-full h-1.5 rounded-full bg-[#180e25] overflow-hidden flex justify-end">
+                    <div className="w-full h-1.5 rounded-full bg-black/45 overflow-hidden border border-white/5 flex justify-end">
                       <div
-                        className="h-full rounded-full bg-gradient-to-l from-[#F97316] via-[#D946EF] to-[#2DD4BF] transition-all duration-75"
-                        style={{
-                          width: `${Math.min(100, Math.round((Math.abs(liveGrDb) / 6.0) * 100))}%`,
-                        }}
+                        className="h-full bg-gradient-to-l from-[#F97316] via-[#EC4899] to-[#D946EF] transition-all duration-75"
+                        style={{ width: `${grBarPercent}%` }}
                       />
                     </div>
                   </div>
@@ -4400,6 +4544,7 @@
                   </div>
                 )}
 
+                {/* Diagnostic & Technical Options */}
                 <div className="p-3.5 rounded-[20px] bg-[#2D1D42]/90 border border-white/5 shadow-md flex flex-col gap-2">
                   <div className="flex items-center justify-between text-xs font-mono">
                     <span className="text-white font-bold">Corrector de Fatiga Auditiva</span>
@@ -4425,7 +4570,7 @@
                     <div className="flex items-center gap-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#2DD4BF]" />
                       <span className="text-[#2DD4BF] font-bold">
-                        Estéreo &gt;250Hz ({(analysis?.stereoCorrelation ?? 1) < 0.35 ? Math.min(1.05, stereoWidth) : stereoWidth}x • Fase {analysis?.stereoCorrelation ?? "1.00"})
+                        Sub &lt;120Hz Mono • Estéreo {(analysis?.stereoCorrelation ?? 1) < 0.35 ? Math.min(1.05, stereoWidth) : stereoWidth}x (Fase {analysis?.stereoCorrelation ?? "1.00"})
                       </span>
                     </div>
 
@@ -4438,14 +4583,14 @@
                             ? "bg-gradient-to-r from-[#D946EF]/30 to-[#F43F5E]/30 text-[#F9A8D4] border-[#D946EF]/70 font-bold shadow-[0_0_12px_rgba(217,70,239,0.35)]"
                             : "bg-white/5 text-neutral-300 border-white/15 hover:border-white/30"
                         }`}
-                        title="Aplica filtro paso bajo suave en 16 kHz y limpieza de medios-graves en 280 Hz (-1.2 dB) para audio generado por IA"
+                        title="Aplica filtro paso bajo suave en 17.5 kHz, limpieza en 280 Hz y rescate automático de voz/volumen después del minuto 2:00 en pistas de Suno/Udio"
                       >
                         <span
                           className={`w-2 h-2 rounded-full ${
                             aiRescueMode ? "bg-[#D946EF] animate-pulse" : "bg-neutral-500"
                           }`}
                         />
-                        <span>Rescate Audio IA (Suno/Udio): {aiRescueMode ? "ON" : "OFF"}</span>
+                        <span>Rescate Audio IA + Post-2:00 (Suno): {aiRescueMode ? "ON" : "OFF"}</span>
                       </button>
 
                       <button
@@ -4506,7 +4651,7 @@
                     Ajustes Manuales Finos
                   </span>
                   <span className="text-[10px] text-neutral-400">
-                    Sidechain 260 Hz • De-Esser 6.5k • Techo -1.0 dBTP
+                    Sidechain 260 Hz • Sub Mono &lt;120Hz • Techo -1.0 dBTP
                   </span>
                 </div>
 
