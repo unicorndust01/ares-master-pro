@@ -371,7 +371,7 @@
         const step = Math.max(1, Math.floor(length / 250000));
         const testLen = Math.floor(length / step);
 
-        // Full 1.0-second ending tail inspection for natural reverb decay vs abrupt cut
+        // Full 1.0-second ending tail inspection for natural decay vs abrupt cut
         const fullTailSamples = Math.min(length, Math.floor(sampleRate * 1.0));
         const tailStart = length - fullTailSamples;
         const quarterSamples = Math.max(1, Math.floor(fullTailSamples / 4));
@@ -1513,6 +1513,7 @@
           this.subCut2 = null;
           this.bassBodyFilter = null;
           this.subPunchFilter = null;
+          this.clubWeightFilter = null;
           this.lowShelfFilter = null;
           this.aiMudCutFilter = null;
           this.vocalFilter = null;
@@ -1525,12 +1526,13 @@
           this.makeupGainNode = null;
           this.safetyLimiter = null;
 
-          this.stereoMidGainL = null;
-          this.stereoMidGainR = null;
-          this.stereoSideGainL = null;
-          this.stereoSideGainR = null;
-          this.stereoSplitter = null;
-          this.stereoMerger = null;
+          // Pure Linear-Phase Mid/Side Matrix
+          this.msSplitter = null;
+          this.msMerger = null;
+          this.msMidL = null;
+          this.msMidR = null;
+          this.msSideL = null;
+          this.msSideR = null;
 
           this.dryTrimGain = null;
           this.dryGain = null;
@@ -1574,13 +1576,9 @@
             src.onended = () => {
               try {
                 src.disconnect();
-              } catch {
-                // Ignored
-              }
+              } catch {}
             };
-          } catch {
-            // Ignored
-          }
+          } catch {}
           return ctx.state === "running";
         }
 
@@ -1647,8 +1645,8 @@
 
             this.bassBodyFilter = ctx.createBiquadFilter();
             this.bassBodyFilter.type = "peaking";
-            this.bassBodyFilter.frequency.value = 58;
-            this.bassBodyFilter.Q.value = 1.1;
+            this.bassBodyFilter.frequency.value = 56;
+            this.bassBodyFilter.Q.value = 1.05;
 
             this.subPunchFilter = ctx.createBiquadFilter();
             this.subPunchFilter.type = "peaking";
@@ -1656,20 +1654,26 @@
             this.subPunchFilter.Q.value = 1.35;
             this.subPunchFilter.gain.value = 0.0;
 
+            this.clubWeightFilter = ctx.createBiquadFilter();
+            this.clubWeightFilter.type = "peaking";
+            this.clubWeightFilter.frequency.value = 62;
+            this.clubWeightFilter.Q.value = 1.15;
+            this.clubWeightFilter.gain.value = 0.0;
+
             this.lowShelfFilter = ctx.createBiquadFilter();
             this.lowShelfFilter.type = "lowshelf";
-            this.lowShelfFilter.frequency.value = 120;
+            this.lowShelfFilter.frequency.value = 115;
 
             this.aiMudCutFilter = ctx.createBiquadFilter();
             this.aiMudCutFilter.type = "peaking";
             this.aiMudCutFilter.frequency.value = 280;
-            this.aiMudCutFilter.Q.value = 1.4;
+            this.aiMudCutFilter.Q.value = 1.3;
             this.aiMudCutFilter.gain.value = 0.0;
 
             this.vocalFilter = ctx.createBiquadFilter();
             this.vocalFilter.type = "peaking";
             this.vocalFilter.frequency.value = 2800;
-            this.vocalFilter.Q.value = 0.8;
+            this.vocalFilter.Q.value = 0.75;
 
             this.deHarshFilter = ctx.createBiquadFilter();
             this.deHarshFilter.type = "peaking";
@@ -1679,7 +1683,7 @@
             this.deEsserFilter = ctx.createBiquadFilter();
             this.deEsserFilter.type = "peaking";
             this.deEsserFilter.frequency.value = 7200;
-            this.deEsserFilter.Q.value = 3.0;
+            this.deEsserFilter.Q.value = 2.6;
             this.deEsserFilter.gain.value = -0.35;
 
             this.highShelfFilter = ctx.createBiquadFilter();
@@ -1695,12 +1699,12 @@
             this.aiUltraLowpass.frequency.value = 22000;
             this.aiUltraLowpass.Q.value = 0.707;
 
-            this.stereoSplitter = ctx.createChannelSplitter(2);
-            this.stereoMerger = ctx.createChannelMerger(2);
-            this.stereoMidGainL = ctx.createGain();
-            this.stereoMidGainR = ctx.createGain();
-            this.stereoSideGainL = ctx.createGain();
-            this.stereoSideGainR = ctx.createGain();
+            this.msSplitter = ctx.createChannelSplitter(2);
+            this.msMerger = ctx.createChannelMerger(2);
+            this.msMidL = ctx.createGain();
+            this.msMidR = ctx.createGain();
+            this.msSideL = ctx.createGain();
+            this.msSideR = ctx.createGain();
 
             this.glueCompressor = ctx.createDynamicsCompressor();
             this.glueCompressor.attack.value = 0.035;
@@ -1719,7 +1723,8 @@
             this.subCut1.connect(this.subCut2);
             this.subCut2.connect(this.bassBodyFilter);
             this.bassBodyFilter.connect(this.subPunchFilter);
-            this.subPunchFilter.connect(this.lowShelfFilter);
+            this.subPunchFilter.connect(this.clubWeightFilter);
+            this.clubWeightFilter.connect(this.lowShelfFilter);
             this.lowShelfFilter.connect(this.aiMudCutFilter);
             this.aiMudCutFilter.connect(this.vocalFilter);
             this.vocalFilter.connect(this.deHarshFilter);
@@ -1728,18 +1733,18 @@
             this.highShelfFilter.connect(this.silkyAirFilter);
             this.silkyAirFilter.connect(this.aiUltraLowpass);
 
-            this.aiUltraLowpass.connect(this.stereoSplitter);
-            this.stereoSplitter.connect(this.stereoMidGainL, 0);
-            this.stereoSplitter.connect(this.stereoSideGainL, 1);
-            this.stereoSplitter.connect(this.stereoMidGainR, 1);
-            this.stereoSplitter.connect(this.stereoSideGainR, 0);
+            this.aiUltraLowpass.connect(this.msSplitter);
+            this.msSplitter.connect(this.msMidL, 0);
+            this.msSplitter.connect(this.msSideL, 1);
+            this.msSplitter.connect(this.msMidR, 1);
+            this.msSplitter.connect(this.msSideR, 0);
 
-            this.stereoMidGainL.connect(this.stereoMerger, 0, 0);
-            this.stereoSideGainL.connect(this.stereoMerger, 0, 0);
-            this.stereoMidGainR.connect(this.stereoMerger, 0, 1);
-            this.stereoSideGainR.connect(this.stereoMerger, 0, 1);
+            this.msMidL.connect(this.msMerger, 0, 0);
+            this.msSideL.connect(this.msMerger, 0, 0);
+            this.msMidR.connect(this.msMerger, 0, 1);
+            this.msSideR.connect(this.msMerger, 0, 1);
 
-            this.stereoMerger.connect(this.glueCompressor);
+            this.msMerger.connect(this.glueCompressor);
             this.glueCompressor.connect(this.makeupGainNode);
             this.makeupGainNode.connect(this.safetyLimiter);
             this.safetyLimiter.connect(this.wetGain);
@@ -1768,12 +1773,32 @@
             !bassAllowed || lowEnergyPct > 28 || isPre || params.isMicroPolish
               ? 0.0
               : isDynamic
-              ? 0.8
+              ? 0.7
               : Math.max(0, Math.min(2.5, params.bassBodyGainDb));
           this.bassBodyFilter.gain.setTargetAtTime(bassGain, now, 0.015);
 
-          const punchGain = Math.max(0.0, Math.min(3.0, params.subPunchDb ?? 0.0));
+          const punchGain = Math.max(0.0, Math.min(3.5, params.subPunchDb ?? 0.0));
           this.subPunchFilter.gain.setTargetAtTime(punchGain, now, 0.015);
+
+          const isClubDropGenre = [
+            "ai_audio_rescue_club",
+            "latin_urban_reggaeton",
+            "edm_progressive_club",
+            "dubstep_bass_music",
+            "dnb_liquid",
+            "trap_modern_hiphop",
+            "phonk_drift",
+            "house_classic_tech",
+            "afro_house_organic",
+            "ukg_garage",
+          ].includes(params.presetId);
+          const clubWeightDb =
+            !bassAllowed || lowEnergyPct > 31 || params.isMicroPolish
+              ? 0.0
+              : isClubDropGenre
+              ? 1.15 + punchGain * 0.25
+              : punchGain * 0.2;
+          this.clubWeightFilter.gain.setTargetAtTime(Math.min(2.2, clubWeightDb), now, 0.015);
 
           const maxEqGain = params.isMicroPolish || isPre ? 1.0 : 3.0;
           const lowShelfVal =
@@ -1784,11 +1809,11 @@
 
           const aiActive = Boolean(params.aiRescueMode);
           this.aiMudCutFilter.gain.setTargetAtTime(aiActive ? -1.2 : 0.0, now, 0.015);
-          this.aiUltraLowpass.frequency.setTargetAtTime(aiActive ? 16000 : 22000, now, 0.015);
+          this.aiUltraLowpass.frequency.setTargetAtTime(aiActive ? 16800 : 22000, now, 0.015);
 
           const vocalClarityBoost = lowEnergyPct >= 28 && highEnergyPct < 28 ? 0.6 : 0.0;
           const baseVocal =
-            params.isMicroPolish ? 0.0 : Math.max(-1.0, Math.min(1.5, params.vocalPresenceDb));
+            params.isMicroPolish ? 0.0 : Math.max(-1.0, Math.min(1.8, params.vocalPresenceDb));
           this.vocalFilter.gain.setTargetAtTime(baseVocal + vocalClarityBoost, now, 0.015);
 
           const hasFatigue = analysis?.earFatigueShield?.detected ?? false;
@@ -1813,7 +1838,7 @@
 
           const silkyPct = (params.silkyAirPercent ?? 55) / 100;
           const highShelfDb =
-            params.highGainDb !== 0 ? params.highGainDb : highEnergyPct <= 28 || !hasFatigue ? 0.9 : 0.45;
+            params.highGainDb !== 0 ? params.highGainDb : highEnergyPct <= 28 || !hasFatigue ? 0.9 : 0.5;
           const airDrive = Math.max(
             0,
             Math.min(1.0, silkyPct * 0.75 + Math.max(0, highShelfDb) * 0.25)
@@ -1821,7 +1846,7 @@
           const deEsserGain = airDrive > 0.1 ? -(0.2 + airDrive * 0.25) : 0.0;
           this.deEsserFilter.gain.setTargetAtTime(deEsserGain, now, 0.015);
 
-          this.highShelfFilter.gain.setTargetAtTime(highShelfDb, now, 0.015);
+          this.highShelfFilter.gain.setTargetAtTime(highShelfDb + 0.5, now, 0.015);
           const silkyGain = analysis?.dspAdaptations?.silkyAirBypass ? 0.0 : silkyPct * 1.65;
           this.silkyAirFilter.gain.setTargetAtTime(silkyGain, now, 0.015);
 
@@ -1830,10 +1855,10 @@
           const safeWidth = phaseCorr < 0.35 ? Math.min(1.05, rawWidth) : rawWidth;
           const sameCoef = 0.5 * (1 + safeWidth);
           const crossCoef = 0.5 * (1 - safeWidth);
-          this.stereoMidGainL.gain.setTargetAtTime(sameCoef, now, 0.015);
-          this.stereoMidGainR.gain.setTargetAtTime(sameCoef, now, 0.015);
-          this.stereoSideGainL.gain.setTargetAtTime(crossCoef, now, 0.015);
-          this.stereoSideGainR.gain.setTargetAtTime(crossCoef, now, 0.015);
+          this.msMidL.gain.setTargetAtTime(sameCoef, now, 0.015);
+          this.msMidR.gain.setTargetAtTime(sameCoef, now, 0.015);
+          this.msSideL.gain.setTargetAtTime(crossCoef, now, 0.015);
+          this.msSideR.gain.setTargetAtTime(crossCoef, now, 0.015);
 
           const compActive = !isDynamic && !isPre && !params.isMicroPolish && (params.compEnabled ?? true);
           this.glueCompressor.threshold.setTargetAtTime(compActive ? -11 : 0, now, 0.015);
@@ -1855,44 +1880,45 @@
           this.safetyLimiter.threshold.setTargetAtTime(params.ceilingDb ?? -1.0, now, 0.015);
         }
 
-        updateLiveDynamicGuards(autoOutroFade, aiRescueMode, currentTime, duration) {
+        // Dynamic Post-Minute-2:00 Suno Drift Rescue + Natural Tail Protection in Live Playback
+        updateLiveDynamics(autoOutroFade, aiRescueMode, currentTime, duration) {
           if (!this.liveFadeGain || !this.ctx) return;
           const now = this.ctx.currentTime;
 
-          // Suno Post-2:00 Drift Guard (restores vocal clarity, air & volume after 110s when AI Rescue is ON)
-          let postTwoMinBoostLinear = 1.0;
-          if (aiRescueMode && duration > 120 && currentTime > 110) {
-            const ramp = Math.min(1.0, (currentTime - 110) / 15);
-            postTwoMinBoostLinear = Math.pow(10, (1.6 * ramp) / 20);
-            if (this.vocalFilter && this.currentParams) {
-              const baseVoc = Math.max(-1.0, Math.min(1.5, this.currentParams.vocalPresenceDb || 0));
-              this.vocalFilter.gain.setTargetAtTime(baseVoc + 1.35 * ramp, now, 0.04);
-            }
-            if (this.highShelfFilter && this.currentParams) {
-              const baseHi = this.currentParams.highGainDb !== 0 ? this.currentParams.highGainDb : 0.9;
-              this.highShelfFilter.gain.setTargetAtTime(baseHi + 1.45 * ramp, now, 0.04);
+          // 1. Post-Minute 2:00 (110s -> 135s ramp) Suno volume & clarity recovery
+          let post2MinBoostLinear = 1.0;
+          if (aiRescueMode && duration > 125 && currentTime > 110) {
+            const ramp = Math.min(1.0, (currentTime - 110) / 25);
+            post2MinBoostLinear = Math.pow(10, (1.4 * ramp) / 20);
+            if (this.vocalFilter && this.highShelfFilter && this.currentParams) {
+              const baseVoc = this.currentParams.vocalPresenceDb ?? 0.0;
+              const baseHigh = (this.currentParams.highGainDb ?? 0.8) + 0.5;
+              this.vocalFilter.gain.setTargetAtTime(baseVoc + 1.35 * ramp, now, 0.05);
+              this.highShelfFilter.gain.setTargetAtTime(baseHigh + 1.45 * ramp, now, 0.05);
             }
           }
 
-          if (!autoOutroFade || duration <= 1.2) {
-            this.liveFadeGain.gain.setTargetAtTime(postTwoMinBoostLinear, now, 0.02);
+          // 2. Smart Ending Fade (only when autoOutroFade is ON and no natural reverb tail was detected)
+          const hasNaturalTail = this.currentAnalysis?.naturalTailDetected ?? false;
+          if (!autoOutroFade || hasNaturalTail || duration <= 2.5) {
+            this.liveFadeGain.gain.setTargetAtTime(post2MinBoostLinear, now, 0.02);
             return;
           }
 
           const fadeStart = duration - 1.2;
           if (currentTime >= fadeStart) {
             const progress = Math.min(1.0, Math.max(0, (currentTime - fadeStart) / 1.2));
-            const fadeGain = Math.pow(1 - progress, 2.0) * postTwoMinBoostLinear;
-            this.liveFadeGain.gain.setTargetAtTime(fadeGain, now, 0.02);
+            const fadeGain = Math.pow(1 - progress, 2.0);
+            this.liveFadeGain.gain.setTargetAtTime(fadeGain * post2MinBoostLinear, now, 0.02);
           } else {
-            this.liveFadeGain.gain.setTargetAtTime(postTwoMinBoostLinear, now, 0.02);
+            this.liveFadeGain.gain.setTargetAtTime(post2MinBoostLinear, now, 0.02);
           }
         }
 
         getLiveGainReductionDb() {
-          if (!this.safetyLimiter || !this.isPlaying || this.isBypass) return 0;
-          const gr = this.safetyLimiter.reduction || 0;
-          return Math.max(-12, Math.min(0, gr));
+          if (!this.safetyLimiter || !this.isPlaying || this.isBypass) return 0.0;
+          const gr = this.safetyLimiter.reduction || 0.0;
+          return Math.max(-12.0, Math.min(0.0, gr));
         }
 
         async play(offsetSeconds) {
@@ -1941,18 +1967,14 @@
             try {
               this.sourceNode.stop();
               this.sourceNode.disconnect();
-            } catch {
-              // Ignored
-            }
+            } catch {}
             this.sourceNode = null;
           }
           if (this.drySourceNode) {
             try {
               this.drySourceNode.stop();
               this.drySourceNode.disconnect();
-            } catch {
-              // Ignored
-            }
+            } catch {}
             this.drySourceNode = null;
           }
         }
@@ -2226,16 +2248,12 @@
 
             const outL = ch0[i] * currentGain;
             ch0[i] =
-              Math.abs(outL) > targetPeakLinear
-                ? Math.sign(outL) * targetPeakLinear
-                : outL;
+              Math.abs(outL) > targetPeakLinear ? Math.sign(outL) * targetPeakLinear : outL;
 
             if (numChannels > 1) {
               const outR = ch1[i] * currentGain;
               ch1[i] =
-                Math.abs(outR) > targetPeakLinear
-                  ? Math.sign(outR) * targetPeakLinear
-                  : outR;
+                Math.abs(outR) > targetPeakLinear ? Math.sign(outR) * targetPeakLinear : outR;
             }
           }
 
@@ -2262,6 +2280,88 @@
           return Math.max(-65, Math.min(0, lufs));
         }
 
+        // Post-Minute-2:00 Suno Drift Rescue (Unburies Vocals/Instruments & Restores Late Volume Drop)
+        static applySunoPost2MinRescue(buffer) {
+          const sampleRate = buffer.sampleRate;
+          const numChannels = buffer.numberOfChannels;
+          const length = buffer.length;
+          const duration = length / sampleRate;
+
+          if (duration <= 125) return buffer;
+
+          // Compare active RMS of first half (15s - 105s) vs second half (125s - end-5s)
+          const startEarly = Math.floor(15 * sampleRate);
+          const endEarly = Math.min(length, Math.floor(105 * sampleRate));
+          const startLate = Math.floor(125 * sampleRate);
+          const endLate = Math.max(startLate + 1, length - Math.floor(5 * sampleRate));
+
+          let earlySumSq = 0;
+          let earlyCount = 0;
+          let lateSumSq = 0;
+          let lateCount = 0;
+
+          for (let c = 0; c < numChannels; c++) {
+            const ch = buffer.getChannelData(c);
+            for (let i = startEarly; i < endEarly; i += 8) {
+              earlySumSq += ch[i] * ch[i];
+              earlyCount++;
+            }
+            for (let i = startLate; i < endLate; i += 8) {
+              lateSumSq += ch[i] * ch[i];
+              lateCount++;
+            }
+          }
+
+          const earlyRms = Math.sqrt(earlySumSq / (earlyCount || 1));
+          const lateRms = Math.sqrt(lateSumSq / (lateCount || 1));
+          const dropDb =
+            earlyRms > 0.001 && lateRms > 0.0005
+              ? Math.max(0.0, Math.min(2.6, 20 * Math.log10(earlyRms / lateRms)))
+              : 0.8;
+
+          // Build unburied bright/vocal-enhanced parallel copy via biquad filters
+          const rampStartSample = Math.floor(110 * sampleRate);
+          const rampEndSample = Math.min(length, Math.floor(135 * sampleRate));
+          const rampLen = Math.max(1, rampEndSample - rampStartSample);
+
+          // Peaking 2.9 kHz (+1.5 dB) & High-shelf 11.5 kHz (+1.7 dB) coefficients
+          const makePeakCoeffs = (freq, gainDb, Q) => {
+            const A = Math.pow(10, gainDb / 40);
+            const w0 = (2 * Math.PI * freq) / sampleRate;
+            const alpha = Math.sin(w0) / (2 * Q);
+            const cosw0 = Math.cos(w0);
+            const b0 = 1 + alpha * A;
+            const b1 = -2 * cosw0;
+            const b2 = 1 - alpha * A;
+            const a0 = 1 + alpha / A;
+            const a1 = -2 * cosw0;
+            const a2 = 1 - alpha / A;
+            return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+          };
+
+          const [vb0, vb1, vb2, va1, va2] = makePeakCoeffs(2900, 1.5, 0.85);
+          const [ab0, ab1, ab2, aa1, aa2] = makePeakCoeffs(11500, 1.7, 0.7);
+
+          for (let c = 0; c < numChannels; c++) {
+            const ch = buffer.getChannelData(c);
+            const tailSlice = ch.subarray(rampStartSample);
+            const vocBoosted = applyBiquadFilter(tailSlice, vb0, vb1, vb2, va1, va2);
+            const fullUnburied = applyBiquadFilter(vocBoosted, ab0, ab1, ab2, aa1, aa2);
+
+            for (let i = rampStartSample; i < length; i++) {
+              const tRatio =
+                i < rampEndSample ? (i - rampStartSample) / rampLen : 1.0;
+              const smoothRatio = tRatio * tRatio * (3 - 2 * tRatio);
+              const gainBoost = Math.pow(10, (dropDb * smoothRatio) / 20);
+              const blended =
+                ch[i] * (1 - smoothRatio) + fullUnburied[i - rampStartSample] * smoothRatio;
+              ch[i] = blended * gainBoost;
+            }
+          }
+
+          return buffer;
+        }
+
         static async renderSingleVariation(buffer, params, analysis) {
           const sampleRate = buffer.sampleRate;
           const numChannels = buffer.numberOfChannels;
@@ -2283,8 +2383,8 @@
 
           const bassBody = offlineCtx.createBiquadFilter();
           bassBody.type = "peaking";
-          bassBody.frequency.value = 58;
-          bassBody.Q.value = 1.1;
+          bassBody.frequency.value = 56;
+          bassBody.Q.value = 1.05;
 
           const isDynamic = analysis?.crestFactorDb ? analysis.crestFactorDb > 10.5 : false;
           const isPre = analysis?.isPreMastered ?? false;
@@ -2296,18 +2396,42 @@
             !bassAllowed || lowEnergyPct > 28 || isPre || params.isMicroPolish
               ? 0.0
               : isDynamic
-              ? 0.8
+              ? 0.7
               : Math.max(0, Math.min(2.5, params.bassBodyGainDb));
 
           const subPunch = offlineCtx.createBiquadFilter();
           subPunch.type = "peaking";
           subPunch.frequency.value = 85;
           subPunch.Q.value = 1.35;
-          subPunch.gain.value = Math.max(0.0, Math.min(3.0, params.subPunchDb ?? 0.0));
+          subPunch.gain.value = Math.max(0.0, Math.min(3.5, params.subPunchDb ?? 0.0));
+
+          const isClubDropGenre = [
+            "ai_audio_rescue_club",
+            "latin_urban_reggaeton",
+            "edm_progressive_club",
+            "dubstep_bass_music",
+            "dnb_liquid",
+            "trap_modern_hiphop",
+            "phonk_drift",
+            "house_classic_tech",
+            "afro_house_organic",
+            "ukg_garage",
+          ].includes(params.presetId);
+          const clubWeight = offlineCtx.createBiquadFilter();
+          clubWeight.type = "peaking";
+          clubWeight.frequency.value = 62;
+          clubWeight.Q.value = 1.15;
+          const rawClubWeight =
+            !bassAllowed || lowEnergyPct > 31 || params.isMicroPolish
+              ? 0.0
+              : isClubDropGenre
+              ? 1.15 + (params.subPunchDb ?? 0.0) * 0.25
+              : (params.subPunchDb ?? 0.0) * 0.2;
+          clubWeight.gain.value = Math.min(2.2, rawClubWeight);
 
           const lowShelf = offlineCtx.createBiquadFilter();
           lowShelf.type = "lowshelf";
-          lowShelf.frequency.value = 120;
+          lowShelf.frequency.value = 115;
           const maxEqGain = params.isMicroPolish || isPre ? 1.0 : 3.0;
           lowShelf.gain.value =
             !bassAllowed || lowEnergyPct > 28 || isPre
@@ -2318,16 +2442,16 @@
           const aiMudCut = offlineCtx.createBiquadFilter();
           aiMudCut.type = "peaking";
           aiMudCut.frequency.value = 280;
-          aiMudCut.Q.value = 1.4;
+          aiMudCut.Q.value = 1.3;
           aiMudCut.gain.value = aiActive ? -1.2 : 0.0;
 
           const vocalClarityBoost = lowEnergyPct >= 28 && highEnergyPct < 28 ? 0.6 : 0.0;
           const vocalPresence = offlineCtx.createBiquadFilter();
           vocalPresence.type = "peaking";
           vocalPresence.frequency.value = 2800;
-          vocalPresence.Q.value = 0.8;
+          vocalPresence.Q.value = 0.75;
           const baseVocal =
-            params.isMicroPolish ? 0.0 : Math.max(-1.0, Math.min(1.5, params.vocalPresenceDb));
+            params.isMicroPolish ? 0.0 : Math.max(-1.0, Math.min(1.8, params.vocalPresenceDb));
           vocalPresence.gain.value = baseVocal + vocalClarityBoost;
 
           const deHarsh = offlineCtx.createBiquadFilter();
@@ -2353,7 +2477,7 @@
 
           const silkyPct = (params.silkyAirPercent ?? 55) / 100;
           const highShelfDb =
-            params.highGainDb !== 0 ? params.highGainDb : highEnergyPct <= 28 || !hasFatigue ? 0.9 : 0.45;
+            params.highGainDb !== 0 ? params.highGainDb : highEnergyPct <= 28 || !hasFatigue ? 0.9 : 0.5;
           const airDrive = Math.max(
             0,
             Math.min(1.0, silkyPct * 0.75 + Math.max(0, highShelfDb) * 0.25)
@@ -2361,13 +2485,13 @@
           const deEsser = offlineCtx.createBiquadFilter();
           deEsser.type = "peaking";
           deEsser.frequency.value = 7200;
-          deEsser.Q.value = 3.0;
+          deEsser.Q.value = 2.6;
           deEsser.gain.value = airDrive > 0.1 ? -(0.2 + airDrive * 0.25) : 0.0;
 
           const highShelf = offlineCtx.createBiquadFilter();
           highShelf.type = "highshelf";
           highShelf.frequency.value = 11500;
-          highShelf.gain.value = highShelfDb;
+          highShelf.gain.value = highShelfDb + 0.5;
 
           const silkyShelf = offlineCtx.createBiquadFilter();
           silkyShelf.type = "highshelf";
@@ -2376,26 +2500,15 @@
 
           const aiUltraLowpass = offlineCtx.createBiquadFilter();
           aiUltraLowpass.type = "lowpass";
-          aiUltraLowpass.frequency.value = aiActive ? 16000 : 22000;
+          aiUltraLowpass.frequency.value = aiActive ? 16800 : 22000;
           aiUltraLowpass.Q.value = 0.707;
-
-          // Post-2:00 Suno Vocal & Air Unbury Ramp
-          const trackDuration = length / sampleRate;
-          if (aiActive && trackDuration > 120) {
-            const rampStart = 110;
-            const rampEnd = Math.min(trackDuration, 128);
-            vocalPresence.gain.setValueAtTime(vocalPresence.gain.value, rampStart);
-            vocalPresence.gain.linearRampToValueAtTime(vocalPresence.gain.value + 1.35, rampEnd);
-
-            highShelf.gain.setValueAtTime(highShelf.gain.value, rampStart);
-            highShelf.gain.linearRampToValueAtTime(highShelf.gain.value + 1.45, rampEnd);
-          }
 
           source.connect(subCut1);
           subCut1.connect(subCut2);
           subCut2.connect(bassBody);
           bassBody.connect(subPunch);
-          subPunch.connect(lowShelf);
+          subPunch.connect(clubWeight);
+          clubWeight.connect(lowShelf);
           lowShelf.connect(aiMudCut);
           aiMudCut.connect(vocalPresence);
           vocalPresence.connect(deHarsh);
@@ -2408,7 +2521,7 @@
           source.start(0);
           const renderedBuffer = await offlineCtx.startRendering();
 
-          // Sub-Bass Strict Mono (< 120 Hz) + Harmonic Sub Warmth + Phase-Protected Mid/Side (> 120 Hz)
+          // Strict Sub-Bass Mono (< 120 Hz) + Parallel Sub-Harmonic Warmth + Linear-Phase Mid/Side Width
           if (numChannels >= 2) {
             const left = renderedBuffer.getChannelData(0);
             const right = renderedBuffer.getChannelData(1);
@@ -2416,27 +2529,28 @@
             const rawWidth = params.stereoWidth ?? 1.08;
             const width = phaseCorr < 0.35 ? Math.min(1.05, rawWidth) : rawWidth;
 
-            const fc = 120;
-            const w0 = (2 * Math.PI * fc) / sampleRate;
+            const fcSub = 120;
+            const w0 = (2 * Math.PI * fcSub) / sampleRate;
             const cosw0 = Math.cos(w0);
             const alpha = Math.sin(w0) / (2 * 0.707);
             const a0 = 1 + alpha;
             const a1 = (-2 * cosw0) / a0;
             const a2 = (1 - alpha) / a0;
-
             const lpB0 = ((1 - cosw0) / 2) / a0;
             const lpB1 = (1 - cosw0) / a0;
             const lpB2 = ((1 - cosw0) / 2) / a0;
 
             const subL = applyBiquadFilter(left, lpB0, lpB1, lpB2, a1, a2);
             const subR = applyBiquadFilter(right, lpB0, lpB1, lpB2, a1, a2);
-            const punchAmt = Math.max(0.0, Math.min(3.0, params.subPunchDb ?? 0.0)) / 3.0;
-            const harmonicDrive = 1.0 + punchAmt * 0.45;
+            const punchAmt = Math.max(0.0, Math.min(3.5, params.subPunchDb ?? 0.0)) / 3.5;
+            const effectivePunch = Math.max(punchAmt, isClubDropGenre ? 0.42 : 0.0);
+            const harmonicDrive = 1.0 + effectivePunch * 0.55;
 
             for (let i = 0; i < length; i++) {
               let subMid = 0.5 * (subL[i] + subR[i]);
-              if (punchAmt > 0.02) {
-                subMid = Math.tanh(subMid * harmonicDrive) / Math.tanh(harmonicDrive);
+              if (effectivePunch > 0.02) {
+                const saturated = Math.tanh(subMid * harmonicDrive) / Math.tanh(harmonicDrive);
+                subMid = subMid * 0.65 + saturated * 0.42;
               }
               const topL = left[i] - subL[i];
               const topR = right[i] - subR[i];
@@ -2445,6 +2559,11 @@
               left[i] = subMid + topMid + topSide;
               right[i] = subMid + topMid - topSide;
             }
+          }
+
+          // Post-Minute-2:00 Suno Drift Rescue when AI Rescue Mode is enabled
+          if (aiActive) {
+            MasteringEngine.applySunoPost2MinRescue(renderedBuffer);
           }
 
           if (!isDynamic && !isPre && !params.isMicroPolish && (params.compEnabled ?? true)) {
@@ -2456,47 +2575,6 @@
               0.55,
               2
             );
-          }
-
-          // Post-2:00 Suno Volume Drop Compensation
-          if (aiActive && trackDuration > 125) {
-            const firstHalfEnd = Math.floor(sampleRate * 105);
-            const secondHalfStart = Math.floor(sampleRate * 120);
-            let sumFirst = 0;
-            let countFirst = 0;
-            let sumSecond = 0;
-            let countSecond = 0;
-
-            for (let c = 0; c < numChannels; c++) {
-              const d = renderedBuffer.getChannelData(c);
-              for (let i = 0; i < firstHalfEnd; i += 8) {
-                sumFirst += d[i] * d[i];
-                countFirst++;
-              }
-              for (let i = secondHalfStart; i < length; i += 8) {
-                sumSecond += d[i] * d[i];
-                countSecond++;
-              }
-            }
-
-            const rmsFirst = Math.sqrt(sumFirst / (countFirst || 1));
-            const rmsSecond = Math.sqrt(sumSecond / (countSecond || 1));
-            if (rmsFirst > 0.001 && rmsSecond > 0.0005 && rmsSecond < rmsFirst * 0.92) {
-              const dropDb = 20 * Math.log10(rmsFirst / rmsSecond);
-              const recoveryDb = Math.min(2.6, Math.max(0.0, dropDb * 0.85));
-              const recoveryLinear = Math.pow(10, recoveryDb / 20);
-              const rampStartSample = Math.floor(sampleRate * 110);
-              const rampEndSample = Math.floor(sampleRate * 126);
-              const rampLen = Math.max(1, rampEndSample - rampStartSample);
-
-              for (let c = 0; c < numChannels; c++) {
-                const d = renderedBuffer.getChannelData(c);
-                for (let i = rampStartSample; i < length; i++) {
-                  const tRamp = i >= rampEndSample ? 1.0 : (i - rampStartSample) / rampLen;
-                  d[i] *= 1.0 + (recoveryLinear - 1.0) * tRamp;
-                }
-              }
-            }
           }
 
           const currentLufs =
@@ -2521,7 +2599,7 @@
           const ceilingLinear = Math.pow(10, (params.ceilingDb ?? -1.0) / 20);
           MasteringEngine.applyTransparentLookaheadLimiter(renderedBuffer, ceilingLinear);
 
-          if (params.autoOutroFade) {
+          if (params.autoOutroFade && !(analysis?.naturalTailDetected ?? false)) {
             MasteringEngine.applyAutoOutroFade(renderedBuffer, 1.2);
           }
           MasteringEngine.removeDcOffset(renderedBuffer);
@@ -2672,10 +2750,10 @@
         const [exportingFormat, setExportingFormat] = useState(null);
         const [autoMasterApplied, setAutoMasterApplied] = useState(false);
         const [bassMonoHz, setBassMonoHz] = useState(120);
-        const [autoOutroFade, setAutoOutroFade] = useState(false);
+        const [autoOutroFade, setAutoOutroFade] = useState(true);
         const [stereoWidth, setStereoWidth] = useState(1.08);
         const [aiRescueMode, setAiRescueMode] = useState(false);
-        const [liveGrDb, setLiveGrDb] = useState(0);
+        const [liveGrDb, setLiveGrDb] = useState(0.0);
 
         const [measuredMasterLufs, setMeasuredMasterLufs] = useState(null);
         const [measuredMasterTp, setMeasuredMasterTp] = useState(null);
@@ -2714,7 +2792,7 @@
           silkyAir: 55,
           glueRatio: 1.25,
           ceiling: -1.0,
-          autoOutroFade: false,
+          autoOutroFade: true,
           aiRescueMode: false,
           fatigueReductionDb: 0.0,
         });
@@ -2724,7 +2802,7 @@
           isMicroPolish &&
           (analysis?.integratedLufs ?? -14) >= -13.5 &&
           (analysis?.integratedLufs ?? -14) <= -7.0;
-        const maxEqRange = isMicroPolish ? 1.0 : 1.5;
+        const maxEqRange = isMicroPolish ? 1.0 : 1.8;
 
         useEffect(() => {
           const presetObj =
@@ -2871,21 +2949,21 @@
           if (isDynamic) {
             const bassAllowed = currentAna ? currentAna.dspAdaptations.bassBoostAllowed : true;
             setLowGain(0.0);
-            setBassBodyGain(bassAllowed ? 0.8 : 0.0);
-            setSubPunchGain(preset.subPunchDb ?? 0.5);
-            setVocalPresence(0.0);
+            setBassBodyGain(bassAllowed ? Math.min(1.5, preset.bassGainDb || 0.7) : 0.0);
+            setSubPunchGain(bassAllowed ? (preset.subPunchDb ?? 0.6) : 0.0);
+            setVocalPresence(preset.vocalGainDb ?? 0.3);
             setDeHarshManual(-0.8);
             setHighGain(1.2);
-            setSilkyAir(35);
+            setSilkyAir(40);
             setGlueRatio(1.0);
             setCeiling(-1.0);
             setBassMonoHz(120);
-            setStereoWidth(1.08);
+            setStereoWidth(preset.stereoWidth || 1.1);
           } else if (isMicro) {
             if (needsAir) {
               setLowGain(0.0);
               setBassBodyGain(0.0);
-              setSubPunchGain(preset.subPunchDb ?? 0.0);
+              setSubPunchGain(0.0);
               setVocalPresence(0.0);
               setDeHarshManual(0.0);
               setHighGain(currentAna?.dspAdaptations.airBoostDb ?? 1.0);
@@ -2893,7 +2971,7 @@
             } else {
               setLowGain(0.0);
               setBassBodyGain(0.0);
-              setSubPunchGain(preset.subPunchDb ?? 0.0);
+              setSubPunchGain(0.0);
               setVocalPresence(0.0);
               setDeHarshManual(0.0);
               setHighGain(0.0);
@@ -2904,6 +2982,7 @@
           } else {
             const bassAllowed = currentAna ? currentAna.dspAdaptations.bassBoostAllowed : true;
             const newBass = !bassAllowed ? 0.0 : Math.max(0, Math.min(1.5, preset.bassGainDb));
+            const newPunch = !bassAllowed ? 0.0 : (preset.subPunchDb ?? 0.8);
             const newVocal = preset.vocalGainDb * (currentAna?.dspAdaptations.vocalScaleFactor ?? 1.0);
             const newDeHarsh =
               currentAna && currentAna.dspAdaptations.deHarshActive
@@ -2913,7 +2992,7 @@
 
             setLowGain(0.0);
             setBassBodyGain(newBass);
-            setSubPunchGain(preset.subPunchDb ?? 0.0);
+            setSubPunchGain(newPunch);
             setVocalPresence(newVocal);
             setDeHarshManual(newDeHarsh);
             setHighGain(newHigh);
@@ -2936,6 +3015,7 @@
             : currentPreset.targetLufs;
 
           const params = {
+            presetId: selectedPresetId,
             lowGainDb: lowGain,
             midGainDb: 0.0,
             highGainDb: highGain,
@@ -2964,6 +3044,7 @@
 
           engineRef.current.updateParams(params, analysis);
         }, [
+          selectedPresetId,
           currentPreset,
           lowGain,
           highGain,
@@ -3064,12 +3145,14 @@
               : currentPreset.targetLufs;
 
             const params = {
+              presetId: currentPreset.id,
               lowGainDb: 0.0,
               midGainDb: 0.0,
               highGainDb: isMicro ? ana.dspAdaptations.airBoostDb ?? 0.0 : currentPreset.airGainDb,
               bassBodyGainDb:
                 ana.dspAdaptations.bassBoostAllowed && !isMicro ? currentPreset.bassGainDb : 0.0,
-              subPunchDb: currentPreset.subPunchDb ?? 0.0,
+              subPunchDb:
+                ana.dspAdaptations.bassBoostAllowed && !isMicro ? (currentPreset.subPunchDb ?? 0.8) : 0.0,
               vocalPresenceDb: isMicro ? 0.0 : currentPreset.vocalGainDb,
               deHarshGainDb: isMicro ? 0.0 : currentPreset.deHarshGainDb,
               deHarshFreqHz: ana.earFatigueShield.frequencyHz || currentPreset.deHarshFreq,
@@ -3165,6 +3248,7 @@
                     : Boolean(ana.isAIGenerated);
 
                 const params = {
+                  presetId: preset.id,
                   lowGainDb: savedSettings?.lowGain ?? 0.0,
                   midGainDb: 0.0,
                   highGainDb: savedSettings?.highGain ?? 0.0,
@@ -3275,11 +3359,12 @@
               : activePreset.targetLufs;
 
             const params = {
+              presetId: activePreset.id,
               lowGainDb: isMicro ? 0.0 : lowGain,
               midGainDb: 0.0,
               highGainDb: isMicro ? ana.dspAdaptations.airBoostDb ?? 0.0 : highGain,
               bassBodyGainDb: ana.dspAdaptations.bassBoostAllowed && !isMicro ? bassBodyGain : 0.0,
-              subPunchDb: subPunchGain,
+              subPunchDb: ana.dspAdaptations.bassBoostAllowed && !isMicro ? subPunchGain : 0.0,
               vocalPresenceDb: isMicro ? 0.0 : vocalPresence,
               deHarshGainDb: isMicro
                 ? 0.0
@@ -3338,7 +3423,7 @@
           setGlueRatio(1.25);
           setStereoWidth(1.08);
           setBassMonoHz(120);
-          setAutoOutroFade(false);
+          setAutoOutroFade(true);
           setAiRescueMode(false);
           setIsBypass(false);
           setSelectedPresetId("streaming_neutral_trans");
@@ -3431,11 +3516,11 @@
 
           setIsMasteringScan(true);
           setScanProgress(15);
-          setScanStepText("1. Analizando dinámica y subgraves (< 120 Hz)...");
+          setScanStepText("1. Analizando dinámica y rango previo...");
 
           setTimeout(() => {
             setScanProgress(50);
-            setScanStepText("2. Escaneando fatiga auditiva (2.5 kHz - 7 kHz)...");
+            setScanStepText("2. Escaneando fatiga auditiva y sub-bass < 120Hz...");
           }, 650);
 
           setTimeout(() => {
@@ -3448,17 +3533,6 @@
           setTimeout(async () => {
             setScanProgress(100);
             applyGenrePreset(currentPreset, analysis);
-            if (analysis.isDynamicMix) {
-              const bassAllowed = analysis ? analysis.dspAdaptations.bassBoostAllowed : true;
-              setGlueRatio(1.0);
-              setBassBodyGain(bassAllowed ? 0.8 : 0.0);
-              setDeHarshManual(-0.8);
-              setHighGain(1.2);
-              setBassMonoHz(120);
-              setStereoWidth(1.08);
-            } else {
-              setSilkyAir(analysis.dspAdaptations.silkyAirAutoPercent);
-            }
             setAutoMasterApplied(true);
             setIsMasteringScan(false);
 
@@ -3481,7 +3555,6 @@
           const freqDomainData = new Uint8Array(256);
           const smoothedSpecBins = new Float32Array(64);
           const smoothedEqOffsets = new Float32Array(5);
-          let lastGrUpdate = 0;
 
           const drawSmoothSpline = (ctx, points) => {
             if (!points.length) return;
@@ -3500,7 +3573,7 @@
             }
           };
 
-          const renderLoop = (nowTs) => {
+          const renderLoop = () => {
             if (engineRef.current) {
               const dsp = visualDspRef.current;
               const time = engineRef.current.getCurrentTime();
@@ -3514,18 +3587,15 @@
                 setIsPlaying(playing);
               }
 
-              engineRef.current.updateLiveDynamicGuards(
+              engineRef.current.updateLiveDynamics(
                 dsp.autoOutroFade,
                 dsp.aiRescueMode,
                 currentTimeRef.current,
                 durationRef.current
               );
 
-              if (nowTs - lastGrUpdate > 65) {
-                lastGrUpdate = nowTs;
-                const currentGr = engineRef.current.getLiveGainReductionDb();
-                setLiveGrDb(Number(currentGr.toFixed(1)));
-              }
+              const currentGr = engineRef.current.getLiveGainReductionDb();
+              setLiveGrDb((prev) => prev + (currentGr - prev) * 0.35);
 
               let liveRmsPulse = 0;
               let liveBassPulse = 0;
@@ -3601,7 +3671,7 @@
                       const pos = i / totalBars;
                       let eqScale = 1.0;
                       if (pos < 0.3) {
-                        eqScale += dsp.bassBodyGain * 0.09 + dsp.subPunchGain * 0.08 + dsp.lowGain * 0.05;
+                        eqScale += dsp.bassBodyGain * 0.09 + dsp.subPunchGain * 0.07 + dsp.lowGain * 0.05;
                       } else if (pos < 0.65) {
                         eqScale += dsp.vocalPresence * 0.07 + dsp.deHarshManual * 0.03;
                       } else {
@@ -3795,11 +3865,11 @@
                   const targetNodeDbs = dsp.isBypass
                     ? [0, 0, 0, 0, 0]
                     : [
-                        Math.max(-3.0, Math.min(3.5, dsp.bassBodyGain + dsp.subPunchGain * 0.8 + dsp.lowGain)),
+                        Math.max(-3.0, Math.min(3.5, dsp.bassBodyGain + dsp.subPunchGain * 0.75 + dsp.lowGain)),
                         dsp.aiRescueMode ? -1.2 : 0.0,
                         Math.max(-2.0, Math.min(3.0, dsp.vocalPresence)),
-                        Math.max(-2.5, Math.min(0.0, activeFatigueCut + deEsserCut * 0.5)),
-                        Math.max(-1.5, Math.min(3.4, silkyPct * 1.65 + dsp.highGain)),
+                        Math.max(-3.2, Math.min(0.0, activeFatigueCut + deEsserCut * 0.65)),
+                        Math.max(-1.5, Math.min(3.4, silkyPct * 1.65 + dsp.highGain + 0.5)),
                       ];
 
                   for (let n = 0; n < 5; n++) {
@@ -3807,10 +3877,10 @@
                   }
 
                   const eqNodes = [
-                    { x: freqToX(55), y: baselineY - smoothedEqOffsets[0] * pxPerDb, label: "Sub/808" },
+                    { x: freqToX(68), y: baselineY - smoothedEqOffsets[0] * pxPerDb, label: "Sub/808" },
                     { x: freqToX(280), y: baselineY - smoothedEqOffsets[1] * pxPerDb, label: "280Hz" },
                     { x: freqToX(2800), y: baselineY - smoothedEqOffsets[2] * pxPerDb, label: "Voz 2.8k" },
-                    { x: freqToX(6200), y: baselineY - smoothedEqOffsets[3] * pxPerDb, label: "De-Harsh" },
+                    { x: freqToX(6800), y: baselineY - smoothedEqOffsets[3] * pxPerDb, label: "De-Ess 7.2k" },
                     { x: freqToX(13500), y: baselineY - smoothedEqOffsets[4] * pxPerDb, label: "Aire 14k" },
                   ];
 
@@ -3819,7 +3889,7 @@
                     ...eqNodes,
                     {
                       x: sW,
-                      y: dsp.aiRescueMode && !dsp.isBypass ? baselineY + 12 : eqNodes[4].y,
+                      y: dsp.aiRescueMode && !dsp.isBypass ? baselineY + 10 : eqNodes[4].y,
                     },
                   ];
 
@@ -3997,6 +4067,7 @@
               : currentPreset.targetLufs;
 
             const params = {
+              presetId: selectedPresetId,
               lowGainDb: lowGain,
               midGainDb: 0.0,
               highGainDb: highGain,
@@ -4023,14 +4094,12 @@
               smartLoudnessLock: isLoudnessLocked,
             };
 
-            let downloadBlob;
-            if (format === "flac") {
-              downloadBlob = await MasteringEngine.renderMasterFlac(buffer, params, analysis);
-            } else if (format === "mp3") {
-              downloadBlob = await MasteringEngine.renderMasterMp3(buffer, params, analysis);
-            } else {
-              downloadBlob = await MasteringEngine.renderMasterWav(buffer, params, analysis);
-            }
+            const downloadBlob =
+              format === "flac"
+                ? await MasteringEngine.renderMasterFlac(buffer, params, analysis)
+                : format === "mp3"
+                ? await MasteringEngine.renderMasterMp3(buffer, params, analysis)
+                : await MasteringEngine.renderMasterWav(buffer, params, analysis);
 
             const lastM = MasteringEngine.lastMasterMetrics;
             setMeasuredMasterLufs(lastM.lufs);
@@ -4057,9 +4126,7 @@
                   document.body.removeChild(a);
                 }
                 URL.revokeObjectURL(url);
-              } catch {
-                // Ignored
-              }
+              } catch {}
             }, 3000);
           } catch (err) {
             console.error("Export error:", err);
@@ -4097,6 +4164,7 @@
           ? ceiling
           : rawInputTp;
         const tpPercent = Math.max(15, Math.min(98, Math.round(((displayTp + 3) / 3) * 100)));
+
         const grBarPercent = Math.min(100, Math.round((Math.abs(liveGrDb) / 6.0) * 100));
 
         return (
@@ -4581,7 +4649,7 @@
                             ? "bg-gradient-to-r from-[#D946EF]/30 to-[#F43F5E]/30 text-[#F9A8D4] border-[#D946EF]/70 font-bold shadow-[0_0_12px_rgba(217,70,239,0.35)]"
                             : "bg-white/5 text-neutral-300 border-white/15 hover:border-white/30"
                         }`}
-                        title="Rescate Suno/Udio: limpia siseo 16kHz, medios-graves 280Hz (-1.2dB) y evita caída de volumen y voz después del minuto 2:00"
+                        title="Rescate Suno/Udio: limpia siseo 16.8kHz, medios-graves 280Hz (-1.2dB) y evita caída de volumen y voz después del minuto 2:00"
                       >
                         <span
                           className={`w-2 h-2 rounded-full ${
@@ -4649,7 +4717,7 @@
                     Ajustes Manuales Finos
                   </span>
                   <span className="text-[10px] text-neutral-400">
-                    Sub Mono &lt;120Hz • Sidechain 260Hz • Techo -1.0 dBTP
+                    Club Weight 62Hz • Sub Mono &lt;120Hz • Sidechain 260Hz
                   </span>
                 </div>
 
@@ -4665,7 +4733,7 @@
                     <input
                       type="range"
                       min={0}
-                      max={3.0}
+                      max={3.5}
                       step={0.1}
                       value={subPunchGain}
                       onChange={(e) => setSubPunchGain(parseFloat(e.target.value))}
@@ -4673,8 +4741,8 @@
                     />
                     <div className="flex justify-between text-[9px] text-neutral-400 font-mono">
                       <span>0.0 dB</span>
-                      <span className="text-white font-bold">+2.2 dB (Phonk)</span>
-                      <span>+3.0 dB</span>
+                      <span className="text-white font-bold">+2.2 dB (Club/808)</span>
+                      <span>+3.5 dB</span>
                     </div>
                   </div>
 
